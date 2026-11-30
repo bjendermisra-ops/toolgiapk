@@ -110,7 +110,7 @@ async function convert(t,html){
  if(/(?:googlesyndication|gatekeeperconsent|ezoicanalytics|googletagmanager|ezojs|adsbygoogle)/i.test(html))throw Error('Legacy tracking code requires review');
  if(/(?:https?:\/\/[^"' \t\n]*(?:pdf\.js|pdfjs|pdf\.worker))/i.test(html))throw Error('Legacy PDF renderer requires upgrade');
  html=stripTags(html);
- html=html.replace(/<nav\b[^>]*>[\s\S]*?<\/nav\s*>/gi,m=>/Back to Home|ImgFlow/i.test(m)?'':m);
+ html=html.replace(/<nav\b[^>]*>[\s\S]*?<\/nav\s*>/gi,m=>/Back\s+to\s+(?:Home|All\s+Tools)|ImgFlow/i.test(m)&&!/<(?:input|select|textarea|canvas)\b/i.test(m)?'':m);
  html=html.replace(/>\s*(?:ImgFlow|TinyWow|Toolverse)\s*</gi,'>ToolGi<');
 
  const tags=[...html.matchAll(/<script\b[^>]*\bsrc\s*=\s*(["'])(.*?)\1[^>]*>\s*<\/script>/gis)];
@@ -135,7 +135,7 @@ let cursor=0;
 async function worker(){
  while(cursor<cfg.tools.length){const t=cfg.tools[cursor++];try{
  let html;
- if(t.slug==='image-resizer'){html=await fs.readFile('app/resizer.html','utf8');} else if(t.slug==='image-compressor'){html=await fs.readFile('app/compressor.html','utf8');} else if(safeImageTools.has(t.slug)){html=safeImagePage(t);} else if(documentTools.has(t.slug)){html=documentPage(t);} else if(renderTools.has(t.slug)){html=renderPdf(t);} else if(fallback.includes(t.slug)){html=corePdf(t);}
+ if(t.slug==='simple-interest-calculator'){html=await fs.readFile('app/interest.html','utf8');} else if(t.slug==='image-resizer'){html=await fs.readFile('app/resizer.html','utf8');} else if(t.slug==='image-compressor'){html=await fs.readFile('app/compressor.html','utf8');} else if(safeImageTools.has(t.slug)){html=safeImagePage(t);} else if(documentTools.has(t.slug)){html=documentPage(t);} else if(renderTools.has(t.slug)){html=renderPdf(t);} else if(fallback.includes(t.slug)){html=corePdf(t);}
  else{html=await convert(t,await getSource(t));}
  html=applyWorkspace(t,html);
  await fs.writeFile(out+'/tools/'+t.slug+'.html',html);
