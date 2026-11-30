@@ -21,11 +21,8 @@ const pending=new Map();
 function cleanError(e){return String(e?.message||e).slice(0,180);}
 async function getSource(t){
  if(!/^[a-z0-9_.&-]+\.html$/i.test(t.source))throw Error('Invalid source filename');
- try{return await fs.readFile('source/'+t.source,'utf8');}catch(e){if(e.code!=='ENOENT')throw e;}
- const url='https://raw.githubusercontent.com/'+cfg.sourceRepo+'/'+cfg.sourceCommit+'/'+encodeURIComponent(t.source);
- const r=await fetch(url,{signal:AbortSignal.timeout(18000),redirect:'error'});
- if(!r.ok)throw Error('Pinned source unavailable: '+r.status);
- const s=await r.text();if(s.length>500000)throw Error('Source exceeds size budget');return s;
+ const s=await fs.readFile('source/'+t.source,'utf8');
+ if(s.length>500000)throw Error('Source exceeds size budget');return s;
 }
 async function vendor(raw){
  let u=new URL(raw.startsWith('//')?'https:'+raw:raw);
