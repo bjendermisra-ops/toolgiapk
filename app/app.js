@@ -15,8 +15,8 @@ theme();$('#theme').addEventListener('click',()=>{write('tg-theme',document.body
 function native(action){if(typeof window.ToolGiNavigate==='function'){window.ToolGiNavigate(action);return true;}return false;}
 
 const views=new Set(['home','all','saved','recent','files','more']);
-function routeState(){const q=new URLSearchParams(location.hash.slice(1));let v=q.get('view')||'home',c=q.get('category')||'all';return {view:views.has(v)?v:'home',category:Object.hasOwn(cats,c)?c:'all',search:(q.get('q')||'').slice(0,120)};}
-function routeURL(v,c,q){const p=new URLSearchParams();if(v!=='home')p.set('view',v);if(c!=='all')p.set('category',c);if(q)p.set('q',q);return '/'+(p.size?'#'+p.toString():'');}
+function routeState(){const q=new URLSearchParams(location.hash.slice(1));let v=q.get('view')||'home',c=q.get('category')||'all';return {view:views.has(v)?v:'home',category:Object.prototype.hasOwnProperty.call(cats,c)?c:'all',search:(q.get('q')||'').slice(0,120)};}
+function routeURL(v,c,q){const p=new URLSearchParams();if(v!=='home')p.set('view',v);if(c!=='all')p.set('category',c);if(q)p.set('q',q);return '/'+(p.toString()?'#'+p.toString():'');}
 function restoreRoute(){const r=routeState();view=r.view;category=r.category;$('#search').value=r.search;render();}
 function rememberScroll(){try{sessionStorage.setItem('tg-scroll:'+location.hash,String(window.scrollY));}catch{}}
 function restoreScroll(){try{const n=Number(sessionStorage.getItem('tg-scroll:'+location.hash)||0);requestAnimationFrame(()=>window.scrollTo(0,n));}catch{}}
