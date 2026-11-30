@@ -1,0 +1,11 @@
+/* Interaction polish only: existing colors, spacing and tool layouts are preserved. */
+html.tg-app-interaction{overscroll-behavior:none;-webkit-touch-callout:none}
+.tg-app-interaction body{overscroll-behavior-y:none}
+.tg-app-interaction body,.tg-app-interaction body *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.tg-app-interaction input:not([type=button]):not([type=submit]):not([type=file]):not([type=range]):not([type=checkbox]):not([type=radio]),.tg-app-interaction textarea,.tg-app-interaction [contenteditable="true"]{-webkit-user-select:text;user-select:text}
+.tg-app-interaction img:not([draggable="true"]){-webkit-user-drag:none}
+.tg-app-interaction a,.tg-app-interaction button{-webkit-tap-highlight-color:transparent}
+.tg-app-interaction [hidden]{display:none!important}
+.tg-app-interaction input[type=file]:not(.visually-hidden):not(.hidden):not([hidden]){max-width:100%;font-family:inherit}
+.tg-app-interaction input[type=file]::file-selector-button{font-family:inherit;cursor:pointer}
+.tg-app-interaction :focus-visible{outline-offset:3px}

@@ -49,5 +49,38 @@ for(const slug of ['word-counter','case-converter']){
 assert(!(await page.evaluate(()=>caches.keys())).includes('toolgi-app-previous'));
 await upgrade.close();
 console.log('PASS offline migration, updated tool content and query navigation');
+
+const auditContext=await browser.newContext({viewport:{width:360,height:800},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+const catalog=JSON.parse(await fs.readFile('dist/catalog.json','utf8'));
+const issues=[],observations=[];
+let auditCursor=0;
+async function inspectTool(){
+ const tab=await auditContext.newPage();
+ try{
+  while(auditCursor<catalog.tools.length){
+   const t=catalog.tools[auditCursor++];
+   try{
+    const resp=await tab.goto(base+t.url,{waitUntil:'domcontentloaded',timeout:15000});
+    assert(resp?.ok(),'HTTP failure');
+    await tab.waitForFunction(()=>document.documentElement.dataset.tgInteraction==='ready',{timeout:10000});
+    const findings=await tab.evaluate(()=>{
+      const bar=document.querySelector('[data-tg-back]');
+      const visible=el=>!!el&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden';
+      const ev=new MouseEvent('contextmenu',{bubbles:true,cancelable:true,button:2});document.body.dispatchEvent(ev);
+      const toolBar=bar?.closest('.tg-topbar,.appbar');
+      const oldBack=[...document.querySelectorAll('a[href="/"]')].filter(e=>visible(e)&&!toolBar?.contains(e)&&/^\s*(?:[‹←«]\s*)?(?:back(?: to (?:home|all tools|tools))?|home|all tools)\s*$/i.test(e.textContent||'')).length;
+      return {contextBlocked:ev.defaultPrevented,selection:getComputedStyle(document.body).userSelect,toolbar:visible(bar),oldBack,overflow:document.documentElement.scrollWidth>innerWidth+1};
+    });
+    if(!findings.contextBlocked||findings.selection!=='none'||!findings.toolbar||findings.oldBack)issues.push({slug:t.slug,...findings});
+    if(findings.overflow)observations.push(t.slug);
+   }catch(e){issues.push({slug:t.slug,error:String(e.message).slice(0,300)});}
+  }
+ }finally{await tab.close();}
+}
+await Promise.all(Array.from({length:3},inspectTool));await auditContext.close();
+console.log('ALL-PAGE INTERACTION AUDIT: '+catalog.tools.length+' tool pages checked; overflow observations: '+JSON.stringify(observations));
+assert.deepEqual(issues,[],'Tool page native interaction audit failures');
+console.log('PASS all tool pages: context menu suppression, non-editable text selection, visible back control and redundant home links');
+
 assert.deepEqual(errors,[],'Unexpected browser errors');console.log('BROWSER QA PASSED');
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
