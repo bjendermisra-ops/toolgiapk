@@ -150,6 +150,22 @@ await fs.writeFile(out+'/catalog.json',JSON.stringify({release:'test',sourceComm
 await fs.writeFile(out+'/assets/tailwind-input.css','@tailwind base;\n@tailwind components;\n@tailwind utilities;\n');
 execFileSync(process.execPath,['node_modules/tailwindcss/lib/cli.js','-i',out+'/assets/tailwind-input.css','-o',out+'/assets/tailwind.css','--content',out+'/tools/*.html','--minify'],{stdio:'inherit'});
 await fs.rm(out+'/assets/tailwind-input.css');
-const version=(process.env.VERCEL_GIT_COMMIT_SHA||cfg.sourceCommit).slice(0,16);
+
+const groups={};const quick=['image-compressor','image-resizer','simple-interest-calculator','jpg-to-pdf','merge-pdf','split-pdf','rotate-pdf','remove-pages-from-pdf'];
+const listFiles=async dir=>{const results=[];for(const ent of await fs.readdir(out+dir,{withFileTypes:true})){const p=dir+'/'+ent.name;if(ent.isDirectory())results.push(...await listFiles(p));else results.push(p);}return results;};
+async function pack(id,name,description,files){files=[...new Set(files)];let bytes=0;for(const p of files)bytes+=(await fs.stat(out+p)).size;groups[id]={name,description,files,bytes};}
+const common=['/app.css','/workspace.css','/workspace.js','/legacy.css','/guard.js','/assets/tailwind.css','/assets/fontawesome/css/all.min.css','/assets/fontawesome/webfonts/fa-solid-900.woff2','/assets/fontawesome/webfonts/fa-regular-400.woff2'];
+const localImage=active.filter(t=>t.category==='image'&&t.implementation!=='local-document-engine');
+const localPdf=active.filter(t=>t.category==='pdf'&&t.implementation!=='local-document-engine');
+const other=active.filter(t=>!['image','pdf'].includes(t.category));
+async function resources(ts){const files=[...common];for(const t of ts){files.push(t.url);const s=await fs.readFile(out+t.url,'utf8');for(const m of s.matchAll(/<(?:script|link)\b[^>]*(?:src|href)=["'](\/[^"']+)["']/gi)){if(!m[1].startsWith('//'))files.push(m[1]);}}return files;}
+await pack('image','Image tools','Image utilities and their shared libraries. Some legacy tools may require assets not included in this pack.',await resources(localImage));
+await pack('pdf','PDF tools','PDF tools, renderer and local document assets. Does not include OCR.',[...await resources(localPdf),...await listFiles('/assets/pdfjs')]);
+await pack('calculators','Finance, text and developer tools','Calculators and text utilities. No account needed.',await resources(other));
+const docs=active.filter(t=>t.implementation==='local-document-engine');
+for(const [lang,label] of [['eng','English'],['hin','Hindi'],['mar','Marathi']])await pack('ocr-'+lang,'OCR & documents · '+label,'Local OCR and document conversion. Download on Wi-Fi if possible.',[...await resources(docs),...await listFiles('/assets/pdfjs'),...await listFiles('/assets/ocr/core'),'/assets/ocr/worker.min.js','/assets/ocr/tesseract.min.js','/assets/ocr/lang/'+lang+'.traineddata.gz']);
+await fs.writeFile(out+'/offline-pack.json',JSON.stringify({groups},null,2));
+
+const version=(process.env.VERCEL_GIT_COMMIT_SHA||crypto.createHash('sha256').update(await fs.readFile('app/sw.js')).update(await fs.readFile('app/app.js')).update(await fs.readFile('app/workspace.css')).digest('hex')).slice(0,16);
 const sw=await fs.readFile(out+'/sw.js','utf8');await fs.writeFile(out+'/sw.js',sw.replace('__VERSION__',version));
 console.log('ToolGi test catalog:',active.length,'available,',unavailable.length,'withheld. Source snapshot:',cfg.sourceCommit);
