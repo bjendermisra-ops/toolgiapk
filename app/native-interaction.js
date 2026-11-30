@@ -2,6 +2,7 @@
 (function(){
   const root=document.documentElement;
   root.classList.add('tg-app-interaction');
+  if(/^\/tools\/[a-z0-9-]+\.html$/.test(location.pathname))root.classList.add('tg-tool-screen');
   const editable=e=>e instanceof Element&&!!e.closest('input:not([type=file]):not([type=button]):not([type=submit]):not([type=range]):not([type=checkbox]):not([type=radio]),textarea,[contenteditable="true"]');
   document.addEventListener('contextmenu',e=>e.preventDefault(),true);
   document.addEventListener('dragstart',e=>{if(e.target instanceof Element&&e.target.closest('img,a')&&!e.target.closest('[draggable="true"]'))e.preventDefault();},true);

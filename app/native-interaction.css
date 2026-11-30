@@ -2,11 +2,18 @@
 html.tg-app-interaction{overscroll-behavior:none;-webkit-touch-callout:none}
 /* Let pans that start inside the tool body continue to the viewport. */
 .tg-app-interaction body{overscroll-behavior-y:auto}
-html.tg-app-interaction:has(> body.tg-tool){overflow-y:auto!important}
-html.tg-app-interaction > body.tg-tool{
-  overflow:visible!important;
-  height:auto;
-  max-height:none;
+/* Keep the document viewport still. Scroll the tool surface inside it, including
+   when a WebView host does not pan its document root. */
+html.tg-tool-screen{height:100%!important;overflow:hidden!important}
+html.tg-tool-screen > body.tg-tool{
+  position:absolute!important;
+  inset:0!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:100%!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain;
 }
 .tg-app-interaction body,.tg-app-interaction body *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .tg-app-interaction input:not([type=button]):not([type=submit]):not([type=file]):not([type=range]):not([type=checkbox]):not([type=radio]),.tg-app-interaction textarea,.tg-app-interaction [contenteditable="true"]{-webkit-user-select:text;user-select:text}

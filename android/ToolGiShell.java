@@ -126,6 +126,14 @@ public final class ToolGiShell implements Application.ActivityLifecycleCallbacks
     private void openCatalog(){if(!networkReady()&&!prefs.getBoolean("catalog_seen_v11",false))showStarter();else showWeb(ToolGiConfig.TOOL_HOME+"#view=all");}
     private void resumeTools(){showWeb(null);}
     private boolean trusted(String url){if(!configured||url==null)return false;try{Uri x=Uri.parse(url);return "https".equalsIgnoreCase(x.getScheme())&&origin.getHost().equalsIgnoreCase(x.getHost())&&origin.getPort()==x.getPort()&&x.getUserInfo()==null;}catch(Exception e){return false;}}
+    // Older offline pages may predate the dedicated tool scroll surface.
+    private void restoreToolScroll(WebView view,String url){
+        if(!trusted(url) || !Uri.parse(url).getPath().startsWith("/tools/"))return;
+        view.evaluateJavascript("(function(){if(!location.pathname.startsWith('/tools/')||!document.body||document.getElementById('tg-host-scroll'))return;"
+            +"var style=document.createElement('style');style.id='tg-host-scroll';"
+            +"style.textContent='html{height:100%!important;overflow:hidden!important}html>body.tg-tool{position:absolute!important;inset:0!important;height:100%!important;min-height:0!important;max-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain}';"
+            +"document.head.appendChild(style);})()",null);
+    }
     private void configureWeb(){
         web.setOnLongClickListener(view -> true);
         web.setHapticFeedbackEnabled(false);
@@ -140,7 +148,7 @@ public final class ToolGiShell implements Application.ActivityLifecycleCallbacks
             }
             @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap f){closePort();refreshBanner();pageReady=false;final int epoch=++pageEpoch;if(!trusted(url)){v.stopLoading();showHome();return;}if(!starter(url)){ui.postDelayed(()->{if(!dead&&!home&&web.getParent()==body&&epoch==pageEpoch&&!pageReady&&!starter(web.getUrl())){web.stopLoading();showStarter();}},9000);}}
             @Override public void onPageCommitVisible(WebView v,String url){if(trusted(url))pageReady=true;}
-            @Override public void onPageFinished(WebView v,String url){if(trusted(url)&&!home){pageReady=true;connectPort();String path=Uri.parse(url).getPath();if("/".equals(path)||"/index.html".equals(path)){v.evaluateJavascript("Boolean(document.querySelector('#status') && document.querySelector('#listing'))",value->{if("true".equals(value))prefs.edit().putBoolean("catalog_seen_v11",true).apply();});}}refreshBanner();}
+            @Override public void onPageFinished(WebView v,String url){if(trusted(url)&&!home){pageReady=true;restoreToolScroll(v,url);connectPort();String path=Uri.parse(url).getPath();if("/".equals(path)||"/index.html".equals(path)){v.evaluateJavascript("Boolean(document.querySelector('#status') && document.querySelector('#listing'))",value->{if("true".equals(value))prefs.edit().putBoolean("catalog_seen_v11",true).apply();});}}refreshBanner();}
             @Override public void onReceivedSslError(WebView v,SslErrorHandler h,android.net.http.SslError e){h.cancel();}
             @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame()&&!starter(r.getUrl().toString())&&!dead){v.stopLoading();showStarter();}}
             @Override public void onReceivedHttpError(WebView v,WebResourceRequest r,WebResourceResponse e){if(r.isForMainFrame()&&!starter(r.getUrl().toString())&&!dead){v.stopLoading();showStarter();}}

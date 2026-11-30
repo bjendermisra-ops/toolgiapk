@@ -55,7 +55,9 @@ const auditContext=await browser.newContext({viewport:{width:360,height:800},isM
 const swipePage=await auditContext.newPage();
 const touch=await auditContext.newCDPSession(swipePage);
 for(const slug of ['text-to-slug-converter','word-counter']){
-  await swipePage.goto(base+'/tools/'+slug+'.html');
+  await swipePage.goto(base+'/');
+  await swipePage.locator('#search').fill(slug.replaceAll('-',' '));
+  await swipePage.locator('a[href="/tools/'+slug+'.html"]').first().click();
   await swipePage.waitForFunction(()=>document.documentElement.dataset.tgInteraction==='ready');
   const field=await swipePage.locator('textarea').first().boundingBox();
   assert(field,slug+' text field missing');
@@ -66,7 +68,8 @@ for(const slug of ['text-to-slug-converter','word-counter']){
     await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y}]});
   }
   await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  await swipePage.waitForFunction(()=>window.scrollY>10,null,{timeout:3000});
+  await swipePage.waitForFunction(()=>document.body.scrollTop>10,null,{timeout:3000});
+  assert.equal(await swipePage.evaluate(()=>window.scrollY),0,'Tool should scroll inside the fixed viewport');
 }
 await swipePage.close();
 console.log('PASS upward touch swipes from inside Slug Converter and Word Counter text fields');
