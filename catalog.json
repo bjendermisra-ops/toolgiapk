@@ -1,0 +1,746 @@
+{
+  "sourceRepo": "bjendermisra-ops/Pdf",
+  "sourceCommit": "940c879a9e28c69a2d0037d52cb6e9bbc2322244",
+  "tools": [
+    {
+      "category": "image",
+      "source": "image-compressor.html",
+      "name": "Image Compressor",
+      "aliases": "compress image photo kb mb reduce size 20kb 50kb 100kb",
+      "slug": "image-compressor"
+    },
+    {
+      "category": "image",
+      "source": "image-resizer.html",
+      "name": "Image Resizer",
+      "aliases": "resize photo pixels dimensions kb",
+      "slug": "image-resizer"
+    },
+    {
+      "category": "image",
+      "source": "resize-reduce.html",
+      "name": "Resize and Reduce Image",
+      "aliases": "resize photo compress dimensions",
+      "slug": "resize-and-reduce-image"
+    },
+    {
+      "category": "image",
+      "source": "crop-image.html",
+      "name": "Crop Image",
+      "aliases": "crop photo cut image",
+      "slug": "crop-image"
+    },
+    {
+      "category": "image",
+      "source": "jpg-to-png.html",
+      "name": "JPG to PNG",
+      "aliases": "jpeg convert png",
+      "slug": "jpg-to-png"
+    },
+    {
+      "category": "image",
+      "source": "png-to-jpg.html",
+      "name": "PNG to JPG",
+      "aliases": "png jpeg convert",
+      "slug": "png-to-jpg"
+    },
+    {
+      "category": "image",
+      "source": "jpg-to-webp.html",
+      "name": "JPG to WebP",
+      "aliases": "jpeg convert webp",
+      "slug": "jpg-to-webp"
+    },
+    {
+      "category": "image",
+      "source": "png-to-webp.html",
+      "name": "PNG to WebP",
+      "aliases": "convert",
+      "slug": "png-to-webp"
+    },
+    {
+      "category": "image",
+      "source": "webp-to-JPG.html",
+      "name": "WebP to JPG",
+      "aliases": "webp jpeg convert",
+      "slug": "webp-to-jpg"
+    },
+    {
+      "category": "image",
+      "source": "webp-to-png.html",
+      "name": "WebP to PNG",
+      "aliases": "convert",
+      "slug": "webp-to-png"
+    },
+    {
+      "category": "image",
+      "source": "gif-to-jpg.html",
+      "name": "GIF to JPG",
+      "aliases": "convert animation image",
+      "slug": "gif-to-jpg"
+    },
+    {
+      "category": "image",
+      "source": "ico-to-jpg.html",
+      "name": "ICO to JPG",
+      "aliases": "icon convert",
+      "slug": "ico-to-jpg"
+    },
+    {
+      "category": "image",
+      "source": "ico-to-webp.html",
+      "name": "ICO to WebP",
+      "aliases": "icon convert",
+      "slug": "ico-to-webp"
+    },
+    {
+      "category": "image",
+      "source": "image-flipper.html",
+      "name": "Flip Image",
+      "aliases": "mirror horizontal vertical",
+      "slug": "flip-image"
+    },
+    {
+      "category": "image",
+      "source": "bulk-flip.html",
+      "name": "Bulk Flip Images",
+      "aliases": "batch mirror",
+      "slug": "bulk-flip-images"
+    },
+    {
+      "category": "image",
+      "source": "bulk-rotate.html",
+      "name": "Bulk Rotate Images",
+      "aliases": "batch rotate photo",
+      "slug": "bulk-rotate-images"
+    },
+    {
+      "category": "image",
+      "source": "bulk-jpg-converter.html",
+      "name": "Bulk JPG Converter",
+      "aliases": "batch convert jpeg",
+      "slug": "bulk-jpg-converter"
+    },
+    {
+      "category": "image",
+      "source": "bulk-png-converter.html",
+      "name": "Bulk PNG Converter",
+      "aliases": "batch convert",
+      "slug": "bulk-png-converter"
+    },
+    {
+      "category": "image",
+      "source": "bulk-webp-converter.html",
+      "name": "Bulk WebP Converter",
+      "aliases": "batch convert",
+      "slug": "bulk-webp-converter"
+    },
+    {
+      "category": "image",
+      "source": "combine-image.html",
+      "name": "Combine Images",
+      "aliases": "join photo merge collage",
+      "slug": "combine-images"
+    },
+    {
+      "category": "image",
+      "source": "image-splitter.html",
+      "name": "Image Splitter",
+      "aliases": "split picture tiles",
+      "slug": "image-splitter"
+    },
+    {
+      "category": "image",
+      "source": "collage-maker.html",
+      "name": "Photo Collage Maker",
+      "aliases": "combine photo grid",
+      "slug": "photo-collage-maker"
+    },
+    {
+      "category": "image",
+      "source": "add-text.html",
+      "name": "Add Text to Photo",
+      "aliases": "caption text photo",
+      "slug": "add-text-to-photo"
+    },
+    {
+      "category": "image",
+      "source": "add-images.html",
+      "name": "Overlay Images",
+      "aliases": "add image on image",
+      "slug": "overlay-images"
+    },
+    {
+      "category": "image",
+      "source": "black-&-white.html",
+      "name": "Black and White Photo",
+      "aliases": "grayscale monochrome",
+      "slug": "black-and-white-photo"
+    },
+    {
+      "category": "image",
+      "source": "blur.html",
+      "name": "Blur Background",
+      "aliases": "blur photo background",
+      "slug": "blur-background"
+    },
+    {
+      "category": "image",
+      "source": "pixelate.html",
+      "name": "Pixelate Image",
+      "aliases": "mosaic privacy blur",
+      "slug": "pixelate-image"
+    },
+    {
+      "category": "image",
+      "source": "image-border.html",
+      "name": "Add Border to Image",
+      "aliases": "frame photo",
+      "slug": "add-border-to-image"
+    },
+    {
+      "category": "image",
+      "source": "watermark.html",
+      "name": "Watermark Image",
+      "aliases": "add watermark photo",
+      "slug": "watermark-image"
+    },
+    {
+      "category": "image",
+      "source": "passport-photo-maker.html",
+      "name": "Passport Size Photo Maker",
+      "aliases": "id photo visa passport",
+      "slug": "passport-size-photo-maker"
+    },
+    {
+      "category": "image",
+      "source": "profile.html",
+      "name": "Profile Picture Maker",
+      "aliases": "dp profile photo",
+      "slug": "profile-picture-maker"
+    },
+    {
+      "category": "image",
+      "source": "view.html",
+      "name": "PNG Metadata Viewer",
+      "aliases": "image metadata",
+      "slug": "png-metadata-viewer"
+    },
+    {
+      "category": "image",
+      "source": "svg-to-png.html",
+      "name": "SVG to PNG",
+      "aliases": "vector image convert",
+      "slug": "svg-to-png"
+    },
+    {
+      "category": "pdf",
+      "source": "jpg-to-pdf.html",
+      "name": "JPG to PDF",
+      "aliases": "photo image convert pdf jpeg",
+      "slug": "jpg-to-pdf"
+    },
+    {
+      "category": "pdf",
+      "source": "png-to-pdf.html",
+      "name": "PNG to PDF",
+      "aliases": "image convert",
+      "slug": "png-to-pdf"
+    },
+    {
+      "category": "pdf",
+      "source": "webp-to-PDF.html",
+      "name": "WebP to PDF",
+      "aliases": "image convert",
+      "slug": "webp-to-pdf"
+    },
+    {
+      "category": "pdf",
+      "source": "merge-pdf.html",
+      "name": "Merge PDF",
+      "aliases": "combine join pdf documents",
+      "slug": "merge-pdf"
+    },
+    {
+      "category": "pdf",
+      "source": "compress-pdf.html",
+      "name": "PDF Compressor",
+      "aliases": "compress reduce pdf kb size",
+      "slug": "pdf-compressor"
+    },
+    {
+      "category": "pdf",
+      "source": "split.html",
+      "name": "Split PDF",
+      "aliases": "separate pdf pages",
+      "slug": "split-pdf"
+    },
+    {
+      "category": "pdf",
+      "source": "rotate.html",
+      "name": "Rotate PDF",
+      "aliases": "rotate pages",
+      "slug": "rotate-pdf"
+    },
+    {
+      "category": "pdf",
+      "source": "remove-pages-from-pdf.html",
+      "name": "Remove Pages from PDF",
+      "aliases": "delete pages",
+      "slug": "remove-pages-from-pdf"
+    },
+    {
+      "category": "pdf",
+      "source": "add-pages.html",
+      "name": "Add Page Numbers to PDF",
+      "aliases": "number pages",
+      "slug": "add-page-numbers-to-pdf"
+    },
+    {
+      "category": "pdf",
+      "source": "organize.html",
+      "name": "Organize PDF",
+      "aliases": "reorder pages",
+      "slug": "organize-pdf"
+    },
+    {
+      "category": "pdf",
+      "source": "pdf-to-jpg.html",
+      "name": "PDF to JPG",
+      "aliases": "convert pdf photo jpeg",
+      "slug": "pdf-to-jpg"
+    },
+    {
+      "category": "pdf",
+      "source": "pdf-to-png.html",
+      "name": "PDF to PNG",
+      "aliases": "convert pdf image",
+      "slug": "pdf-to-png"
+    },
+    {
+      "category": "pdf",
+      "source": "pdf-to-webp.html",
+      "name": "PDF to WebP",
+      "aliases": "convert pdf image",
+      "slug": "pdf-to-webp"
+    },
+    {
+      "category": "pdf",
+      "source": "pdf-to-text.html",
+      "name": "PDF to Text",
+      "aliases": "extract text",
+      "slug": "pdf-to-text"
+    },
+    {
+      "category": "pdf",
+      "source": "text-to-pdf.html",
+      "name": "Text to PDF",
+      "aliases": "write document convert",
+      "slug": "text-to-pdf"
+    },
+    {
+      "category": "pdf",
+      "source": "pdf-signing.html",
+      "name": "Sign PDF",
+      "aliases": "signature pdf",
+      "slug": "sign-pdf"
+    },
+    {
+      "category": "pdf",
+      "source": "csv-to-pdf.html",
+      "name": "CSV to PDF",
+      "aliases": "spreadsheet convert",
+      "slug": "csv-to-pdf"
+    },
+    {
+      "category": "pdf",
+      "source": "json-to-pdf.html",
+      "name": "JSON to PDF",
+      "aliases": "convert",
+      "slug": "json-to-pdf"
+    },
+    {
+      "category": "pdf",
+      "source": "xml-to-pdf.html",
+      "name": "XML to PDF",
+      "aliases": "convert",
+      "slug": "xml-to-pdf"
+    },
+    {
+      "category": "pdf",
+      "source": "pdf-to-zip.html",
+      "name": "PDF to ZIP",
+      "aliases": "archive pdf",
+      "slug": "pdf-to-zip"
+    },
+    {
+      "category": "finance",
+      "source": "Simple_Interest.html",
+      "name": "Simple Interest Calculator",
+      "aliases": "interest loan ब्याज",
+      "slug": "simple-interest-calculator"
+    },
+    {
+      "category": "finance",
+      "source": "cacr.html",
+      "name": "CAGR Calculator",
+      "aliases": "compound annual growth rate",
+      "slug": "cagr-calculator"
+    },
+    {
+      "category": "finance",
+      "source": "gratuity-calculator.html",
+      "name": "Gratuity Calculator",
+      "aliases": "salary employee gratuity India",
+      "slug": "gratuity-calculator"
+    },
+    {
+      "category": "finance",
+      "source": "pension-calculator.html",
+      "name": "Pension Calculator",
+      "aliases": "retirement pension पेंशन",
+      "slug": "pension-calculator"
+    },
+    {
+      "category": "finance",
+      "source": "retirement_cal.html",
+      "name": "Retirement Calculator",
+      "aliases": "retirement planning savings",
+      "slug": "retirement-calculator"
+    },
+    {
+      "category": "finance",
+      "source": "inflation-calculator.html",
+      "name": "Inflation Calculator",
+      "aliases": "inflation purchasing power",
+      "slug": "inflation-calculator"
+    },
+    {
+      "category": "finance",
+      "source": "emergency.html",
+      "name": "Emergency Fund Calculator",
+      "aliases": "savings emergency",
+      "slug": "emergency-fund-calculator"
+    },
+    {
+      "category": "finance",
+      "source": "expense.html",
+      "name": "Expense Tracker",
+      "aliases": "budget खर्च",
+      "slug": "expense-tracker"
+    },
+    {
+      "category": "finance",
+      "source": "monthly-budget.html",
+      "name": "Monthly Budget Planner",
+      "aliases": "expenses income budget",
+      "slug": "monthly-budget-planner"
+    },
+    {
+      "category": "finance",
+      "source": "cash-flow.html",
+      "name": "Cash Flow Calculator",
+      "aliases": "cash income expense",
+      "slug": "cash-flow-calculator"
+    },
+    {
+      "category": "finance",
+      "source": "Credit-Utilization.html",
+      "name": "Credit Utilization Calculator",
+      "aliases": "credit card limit",
+      "slug": "credit-utilization-calculator"
+    },
+    {
+      "category": "finance",
+      "source": "credit-limit-calculator.html",
+      "name": "Credit Limit Calculator",
+      "aliases": "credit card",
+      "slug": "credit-limit-calculator"
+    },
+    {
+      "category": "finance",
+      "source": "debt-to-income-ratio.html",
+      "name": "Debt to Income Ratio Calculator",
+      "aliases": "debt loan DTI",
+      "slug": "debt-to-income-ratio-calculator"
+    },
+    {
+      "category": "finance",
+      "source": "net-worth-calculator.html",
+      "name": "Net Worth Calculator",
+      "aliases": "assets liabilities wealth",
+      "slug": "net-worth-calculator"
+    },
+    {
+      "category": "finance",
+      "source": "npv-calculator.html",
+      "name": "NPV and IRR Calculator",
+      "aliases": "net present value internal rate return",
+      "slug": "npv-and-irr-calculator"
+    },
+    {
+      "category": "finance",
+      "source": "savings_cal.html",
+      "name": "Savings Goal Calculator",
+      "aliases": "saving goal",
+      "slug": "savings-goal-calculator"
+    },
+    {
+      "category": "finance",
+      "source": "savings-challenge-calculator.html",
+      "name": "Savings Challenge Calculator",
+      "aliases": "save money",
+      "slug": "savings-challenge-calculator"
+    },
+    {
+      "category": "finance",
+      "source": "wealth-growth-calculator.html",
+      "name": "Wealth Growth Calculator",
+      "aliases": "investment wealth",
+      "slug": "wealth-growth-calculator"
+    },
+    {
+      "category": "finance",
+      "source": "yearly-expense-forecaster.html",
+      "name": "Yearly Expense Forecaster",
+      "aliases": "budget expenses",
+      "slug": "yearly-expense-forecaster"
+    },
+    {
+      "category": "finance",
+      "source": "late-payment.html",
+      "name": "Late Payment Fee Calculator",
+      "aliases": "late fee interest",
+      "slug": "late-payment-fee-calculator"
+    },
+    {
+      "category": "calculator",
+      "source": "mmmr.html",
+      "name": "Mean Median Mode Range Calculator",
+      "aliases": "statistics average math",
+      "slug": "mean-median-mode-range-calculator"
+    },
+    {
+      "category": "text",
+      "source": "word-counter.html",
+      "name": "Word Counter",
+      "aliases": "character count text",
+      "slug": "word-counter"
+    },
+    {
+      "category": "text",
+      "source": "case-converter.html",
+      "name": "Case Converter",
+      "aliases": "uppercase lowercase title case",
+      "slug": "case-converter"
+    },
+    {
+      "category": "text",
+      "source": "small-text-generator.html",
+      "name": "Small Text Generator",
+      "aliases": "tiny text",
+      "slug": "small-text-generator"
+    },
+    {
+      "category": "text",
+      "source": "text-to-slug-converter.html",
+      "name": "Text to Slug Converter",
+      "aliases": "url slug",
+      "slug": "text-to-slug-converter"
+    },
+    {
+      "category": "developer",
+      "source": "online-md5-generator.html",
+      "name": "MD5 Generator",
+      "aliases": "hash checksum",
+      "slug": "md5-generator"
+    },
+    {
+      "category": "developer",
+      "source": "utm-builder.html",
+      "name": "UTM Builder",
+      "aliases": "campaign url",
+      "slug": "utm-builder"
+    },
+    {
+      "category": "developer",
+      "source": "meta-tag-generator.html",
+      "name": "Meta Tag Generator",
+      "aliases": "html meta tags",
+      "slug": "meta-tag-generator"
+    },
+    {
+      "category": "developer",
+      "source": "canonical-tag.html",
+      "name": "Canonical Tag Generator",
+      "aliases": "html canonical",
+      "slug": "canonical-tag-generator"
+    },
+    {
+      "category": "developer",
+      "source": "robots-txt-gen.html",
+      "name": "Robots.txt Generator",
+      "aliases": "robots crawler",
+      "slug": "robots-txt-generator"
+    },
+    {
+      "category": "developer",
+      "source": "schema.html",
+      "name": "Schema Markup Generator",
+      "aliases": "structured data json ld",
+      "slug": "schema-markup-generator"
+    },
+    {
+      "category": "developer",
+      "source": "opengraph-tags-generator.html",
+      "name": "Open Graph Tags Generator",
+      "aliases": "social meta",
+      "slug": "open-graph-tags-generator"
+    },
+    {
+      "category": "developer",
+      "source": "twitter-card-generator.html",
+      "name": "Twitter Card Generator",
+      "aliases": "social meta",
+      "slug": "twitter-card-generator"
+    },
+    {
+      "category": "developer",
+      "source": "meta-description.html",
+      "name": "Meta Description Tool",
+      "aliases": "description",
+      "slug": "meta-description-tool"
+    },
+    {
+      "category": "developer",
+      "source": "xml-sitemap-generator.html",
+      "name": "XML Sitemap Generator",
+      "aliases": "sitemap url",
+      "slug": "xml-sitemap-generator"
+    },
+    {
+      "category": "developer",
+      "source": "hreflang-tags-testing.html",
+      "name": "Hreflang Tag Tool",
+      "aliases": "language tags",
+      "slug": "hreflang-tag-tool"
+    }
+  ],
+  "withheld": [
+    {
+      "source": "bg.html",
+      "name": "Background Remover",
+      "reason": "External API/credential review"
+    },
+    {
+      "source": "colorize-photo.html",
+      "name": "Colorize Photo",
+      "reason": "Simulated filter, not genuine AI colorization"
+    },
+    {
+      "source": "pdf-to-word.html",
+      "name": "PDF to Word",
+      "reason": "Editable document conversion not verified"
+    },
+    {
+      "source": "pdf-to-excel.html",
+      "name": "PDF to Excel",
+      "reason": "Table extraction accuracy requires review"
+    },
+    {
+      "source": "word-to-pdf.html",
+      "name": "Word to PDF",
+      "reason": "Missing dependency"
+    },
+    {
+      "source": "excel-to-pdf.html",
+      "name": "Excel to PDF",
+      "reason": "Incorrect title/incomplete conversion"
+    },
+    {
+      "source": "ocr-pdf.html",
+      "name": "OCR PDF",
+      "reason": "Missing dependency"
+    },
+    {
+      "source": "image-to-text.html",
+      "name": "Image to Text",
+      "reason": "OCR worker and model review"
+    },
+    {
+      "source": "repair.html",
+      "name": "Repair PDF",
+      "reason": "Repair behavior unverified"
+    },
+    {
+      "source": "html-to-pdf.html",
+      "name": "HTML to PDF",
+      "reason": "Untrusted HTML rendering review"
+    },
+    {
+      "source": "adaptive.html",
+      "name": "Adaptive Testing",
+      "reason": "Remote simulation unverified"
+    },
+    {
+      "source": "amp-validator.html",
+      "name": "AMP Validator",
+      "reason": "Validation claims unverified"
+    },
+    {
+      "source": "local-search-results-testing-tool.html",
+      "name": "Local Search Results Testing",
+      "reason": "Remote simulation unverified"
+    },
+    {
+      "source": "pre-rendering-testing-tool.html",
+      "name": "Pre-rendering Test",
+      "reason": "Remote simulation unverified"
+    },
+    {
+      "source": "pdf-to-html.html",
+      "name": "PDF to HTML",
+      "reason": "Unsafe HTML output review"
+    },
+    {
+      "source": "pdf-to-csv.html",
+      "name": "PDF to CSV",
+      "reason": "Table extraction review"
+    },
+    {
+      "source": "pdf-to-json.html",
+      "name": "PDF to JSON",
+      "reason": "Extraction review"
+    },
+    {
+      "source": "pdf-to-xml.html",
+      "name": "PDF to XML",
+      "reason": "Extraction review"
+    },
+    {
+      "source": "tax-aware-retirement-planner.html",
+      "name": "Tax-aware Retirement Planner",
+      "reason": "Jurisdiction and tax calculation review"
+    },
+    {
+      "source": "social-security-calculator.html",
+      "name": "Social Security Calculator",
+      "reason": "Jurisdiction review"
+    },
+    {
+      "source": "speech-to-pdf.html",
+      "name": "Speech to PDF",
+      "reason": "Browser and remote speech support review"
+    },
+    {
+      "source": "upscale.html",
+      "name": "Image Upscaler",
+      "reason": "Quality claim review"
+    },
+    {
+      "source": "add-watermark.html",
+      "name": "Add Watermark",
+      "reason": "Duplicate or differing output format review"
+    }
+  ]
+}
