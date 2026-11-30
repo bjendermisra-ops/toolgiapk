@@ -79,9 +79,27 @@ function readyPdf(){
  window.ToolGiPreparedPDF=blob=>{output=blob;b.hidden=false;};
  const reset=()=>{output=null;b.hidden=true;};document.addEventListener('change',e=>{if(e.target.matches('input[type=file]'))reset();},true);anchor.addEventListener('click',reset,true);
 }
+
+async function yearlyPDF(){
+ const b=$('#exportPDF');if(b.disabled)return;b.disabled=true;
+ let status=$('#tg-yearly-export-status');if(!status){status=document.createElement('p');status.id='tg-yearly-export-status';status.setAttribute('role','status');status.className='tg-export-status';b.after(status);}
+ try{
+ const cfg=reports[slug];if(!visible($(cfg[0])))throw Error('Calculate a forecast first.');
+ const text=reportText(cfg[1]),doc=await PDFLib.PDFDocument.create();
+ const canvas=document.createElement('canvas');canvas.width=1000;canvas.height=1414;const ctx=canvas.getContext('2d',{alpha:false});
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,1000,1414);ctx.fillStyle='#171717';ctx.font='bold 34px sans-serif';ctx.fillText('ToolGi · Expense forecast',55,75);
+ ctx.font='25px sans-serif';let y=145;for(const line of text.split('\n').slice(2)){let current='';for(const ch of Array.from(line)){if(ctx.measureText(current+ch).width>880&&current){ctx.fillText(current,55,y);y+=42;current='';}current+=ch;}ctx.fillText(current,55,y);y+=42;if(y>1340)throw Error('Forecast report is too long.');}
+ const jpg=await new Promise(r=>canvas.toBlob(r,'image/jpeg',.94));canvas.width=canvas.height=0;if(!jpg)throw Error('PDF generation failed.');
+ const image=await doc.embedJpg(await jpg.arrayBuffer());doc.addPage([595.28,841.89]).drawImage(image,{x:0,y:0,width:595.28,height:841.89});
+ await saveBlob(new Blob([await doc.save()],{type:'application/pdf'}),'expense-forecast.pdf');status.textContent='PDF ready. Complete saving on your device.';
+ }catch(e){status.textContent=String(e.message||'Unable to save PDF.');}finally{b.disabled=false;}
+}
+
 function init(){
  mark(document.body);new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)mark(n);}).observe(document.body,{childList:true,subtree:true});
  mountText();mountReport();
+ if(slug==='yearly-expense-forecaster')window.ToolGiYearlyPDF=yearlyPDF;
+ if(slug==='hreflang-tag-tool'){for(const key of ['html','sitemap']){const a=$('#'+key+'-details');button('Download test report (.txt)',a,()=>{const result=value(a);if(!result)throw Error('Run a test first.');return textFile(value($('#'+key+'-status'))+'\n'+result,'hreflang-'+key+'-report.txt');});}}
  if(['text-to-pdf','csv-to-pdf','json-to-pdf','xml-to-pdf'].includes(slug))readyPdf();
  if(slug==='meta-description-tool'){const a=$('#descriptions-container');button('Download descriptions (.txt)',a,()=>textFile([...a.querySelectorAll('.preview-snippet')].map(e=>value(e)).filter(Boolean).join('\n\n'),'meta-descriptions.txt'));}
  if(slug==='savings-goal-calculator'){const a=$('#goal-display')?.parentElement?.parentElement;button('Download savings plan (.txt)',a,()=>{const goal=value($('#goal-display'));const cards=[...a.querySelectorAll('.grid > div')].map(e=>value(e)).filter(Boolean);if(!goal||!cards.length)throw Error('Calculate a savings plan first.');return textFile(title()+'\n'+goal+'\n\n'+cards.join('\n\n'),'savings-plan.txt');});}

@@ -91,10 +91,11 @@ async function inspectTool(){
       const ev=new MouseEvent('contextmenu',{bubbles:true,cancelable:true,button:2});document.body.dispatchEvent(ev);
       const toolBar=bar?.closest('.tg-topbar,.appbar');
       const oldBack=[...document.querySelectorAll('a[href="/"]')].filter(e=>visible(e)&&!toolBar?.contains(e)&&/^\s*(?:[‹←«]\s*)?(?:back(?: to (?:home|all tools|tools))?|home|all tools)\s*$/i.test(e.textContent||'')).length;
-      return {contextBlocked:ev.defaultPrevented,selection:getComputedStyle(document.body).userSelect,toolbar:visible(bar),oldBack,overflow:document.documentElement.scrollWidth>innerWidth+1};
+      return {exportControls:document.querySelectorAll('[data-tg-download]').length,contextBlocked:ev.defaultPrevented,selection:getComputedStyle(document.body).userSelect,toolbar:visible(bar),oldBack,overflow:document.documentElement.scrollWidth>innerWidth+1};
     });
     if(!findings.contextBlocked||findings.selection!=='none'||!findings.toolbar||findings.oldBack)issues.push({slug:t.slug,...findings});
     if(findings.overflow)observations.push(t.slug);
+    if(['image','pdf'].includes(t.category)&&!['ico-to-jpg','ico-to-webp'].includes(t.slug)&&!findings.exportControls)issues.push({slug:t.slug,error:'Missing file output action'});
    }catch(e){issues.push({slug:t.slug,error:String(e.message).slice(0,300)});}
   }
  }finally{await tab.close();}
@@ -114,7 +115,7 @@ assert.equal(await p.locator('#downloadBtn').evaluate(e=>getComputedStyle(e).bac
 o=await save(p,'.tg-export-extra:not([hidden])');assert.equal(o.bytes[0],255);assert(o.name==='sample_optimized.jpg');
 console.log('PASS Resize & Reduce actual JPEG download and visible action next to Apply');
 await p.goto(base+'/tools/case-converter.html');
-await p.locator('#text-output').evaluate(e=>e.value='TOOLGI OUTPUT TEST');
+await p.locator('#text-input').fill('toolgi output test');await p.locator('button[onclick="selectCase(\'upper\')"]').click();await p.locator('button[onclick="convertCase() "]').count().then(async n=>{if(n)await p.locator('button[onclick="convertCase() "]').click();else await p.locator('button[onclick="convertCase()"]').click();});
 o=await save(p,'.tg-export-extra');assert(o.bytes.toString().includes('TOOLGI OUTPUT TEST'));console.log('PASS text output download');
 await p.goto(base+'/tools/simple-interest-calculator.html');await p.locator('#principal').fill('10000');await p.locator('#rate').fill('8');await p.locator('#time').fill('2');await p.locator('#calculateBtn').click();o=await save(p,'.tg-export-extra');assert(o.bytes.toString().includes('11,600'));console.log('PASS calculator report download');
 

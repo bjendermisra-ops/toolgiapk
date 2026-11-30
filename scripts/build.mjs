@@ -147,6 +147,7 @@ async function worker(){
  let html;
  if(t.slug==='simple-interest-calculator'){html=await fs.readFile('app/interest.html','utf8');} else if(t.slug==='image-resizer'){html=await fs.readFile('app/resizer.html','utf8');} else if(t.slug==='image-compressor'){html=await fs.readFile('app/compressor.html','utf8');} else if(safeImageTools.has(t.slug)){html=safeImagePage(t);} else if(documentTools.has(t.slug)){html=documentPage(t);} else if(renderTools.has(t.slug)){html=renderPdf(t);} else if(fallback.includes(t.slug)){html=corePdf(t);}
  else{html=await convert(t,await getSource(t));}
+ if(t.slug==='yearly-expense-forecaster')html=html.replace(/<\/head\s*>/i,'<script defer src="/assets/vendor/pdf-lib-1.17.1.js"></script></head>');
  html=applyWorkspace(t,html).replace(/<\/head\s*>/i,'<link rel="stylesheet" href="/native-interaction.css"><script defer src="/native-interaction.js"></script></head>');
  html=html.replace(/<\/head\s*>/i,'<link rel="stylesheet" href="/export-actions.css"><script defer src="/export-actions.js"></script></head>');
  await fs.writeFile(out+'/tools/'+t.slug+'.html',html);
