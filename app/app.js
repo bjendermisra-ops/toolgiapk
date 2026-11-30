@@ -11,7 +11,12 @@ let saved=new Set(read('tg-saved',[])),recent=read('tg-recent',[]),tools=[],cate
 const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
 function icon(name){const n=node('i','fa-solid '+name);n.setAttribute('aria-hidden','true');return n;}
 function norm(s){return String(s).normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();}
-function theme(){document.body.classList.toggle('light',read('tg-theme','dark')==='light');}
+function theme(){document.body.classList.toggle('light',read('tg-theme','light')==='light');}
+const hour=new Date().getHours();
+$('#greeting').textContent=hour<12?'GOOD MORNING,':hour<17?'GOOD AFTERNOON,':'GOOD EVENING,';
+$('#browse').onclick=()=>setView('all');
+$('#open-saved').onclick=()=>setView('saved');
+$('#open-recent').onclick=()=>setView('recent');
 theme();$('#theme').addEventListener('click',()=>{write('tg-theme',document.body.classList.contains('light')?'dark':'light');theme();});
 function native(action){if(typeof window.ToolGiNavigate==='function'){window.ToolGiNavigate(action);return true;}return false;}
 
@@ -29,7 +34,10 @@ function setView(v,c='all'){if(v==='files'&&native('files'))return;if(v==='more'
 function toolLink(t){const a=node('a');a.href=t.url;a.addEventListener('click',()=>{rememberScroll();try{sessionStorage.setItem('tg-return',location.pathname+location.hash);}catch{}recent=[t.slug,...recent.filter(x=>x!==t.slug)].slice(0,30);write('tg-recent',recent);});return a;}
 function card(t){const box=node('article','tool tone-'+t.category),a=toolLink(t),sym=node('span','symbol');sym.append(icon(toolIcons[t.slug]||icons[t.category]||'fa-wrench'));a.append(sym,node('strong','',t.name),node('small','',cats[t.category]));const f=node('button','favorite'+(saved.has(t.slug)?' on':''),saved.has(t.slug)?'♥':'♡');f.setAttribute('aria-label',(saved.has(t.slug)?'Remove from favorites: ':'Add to favorites: ')+t.name);f.setAttribute('aria-pressed',String(saved.has(t.slug)));f.addEventListener('click',()=>{saved.has(t.slug)?saved.delete(t.slug):saved.add(t.slug);write('tg-saved',[...saved]);render();});box.append(a,f);return box;}
 function sectionHeading(title,action,fn){const h=node('div','section-title');h.append(node('h2','',title));if(action){const b=node('button','text-action',action);b.addEventListener('click',fn);h.append(b);}return h;}
-function render(){const query=norm($('#search').value).split(' ').filter(Boolean),isHome=view==='home'&&!query.length;$('#hero').hidden=!isHome;$('#categories').hidden=!isHome;$('#activity').hidden=!isHome;$('#tabs').hidden=isHome||view==='files'||view==='more';$('#more').hidden=view!=='more'&&view!=='files';$('#listing').hidden=view==='files'||view==='more';document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('selected',b.dataset.view===view));
+function render(){const query=norm($('#search').value).split(' ').filter(Boolean),isHome=view==='home'&&!query.length;document.body.classList.toggle('dashboard',isHome);
+$('#saved-total').textContent=tools.filter(t=>saved.has(t.slug)).length;
+$('#recent-total').textContent=tools.filter(t=>recent.includes(t.slug)).length;
+$('#hero').hidden=!isHome;$('#categories').hidden=!isHome;$('#activity').hidden=!isHome;$('#tabs').hidden=isHome||view==='files'||view==='more';$('#more').hidden=view!=='more'&&view!=='files';$('#listing').hidden=view==='files'||view==='more';document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('selected',b.dataset.view===view));
 const c=$('#categories');c.replaceChildren();if(isHome){const g=node('div','category-grid');for(const k of ['image','pdf','finance','text','calculator','developer']){const b=node('button','category-card tone-'+k);const s=node('span','symbol');s.append(icon(icons[k]));const info=node('span','category-info');info.append(node('strong','',cats[k]),node('small','',tools.filter(t=>t.category===k).length+' tools'));b.append(s,info,node('span','chev','›'));b.addEventListener('click',()=>setView('all',k));g.append(b);}c.append(sectionHeading('Browse by category'),g);}
 const tabs=$('#tabs');tabs.replaceChildren();for(const [k,v] of Object.entries(cats)){const b=node('button',category===k?'active':'',v);b.addEventListener('click',()=>{navigateRoute('all',k,$('#search').value);});tabs.append(b);}
 let list=tools.filter(t=>(category==='all'||category===t.category)&&query.every(w=>norm(t.name+' '+t.aliases+' '+t.category).includes(w)));if(view==='saved')list=list.filter(t=>saved.has(t.slug));if(view==='recent')list=recent.map(id=>list.find(t=>t.slug===id)).filter(Boolean);if(isHome)list=popular.map(id=>tools.find(t=>t.slug===id)).filter(Boolean);
