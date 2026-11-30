@@ -13,6 +13,7 @@ await fs.cp('node_modules/@fortawesome/fontawesome-free/webfonts',out+'/assets/f
 await fs.copyFile('node_modules/pdf-lib/dist/pdf-lib.min.js',out+'/assets/vendor/pdf-lib-1.17.1.js');
 await fs.copyFile('node_modules/chart.js/dist/chart.umd.js',out+'/assets/vendor/chart-4.4.8.js');
 await fs.copyFile('node_modules/jspdf/dist/jspdf.umd.min.js',out+'/assets/vendor/jspdf-3.0.4.js');
+await fs.copyFile('node_modules/html2canvas/dist/html2canvas.min.js',out+'/assets/vendor/html2canvas-1.4.1.js');
 await fs.writeFile(out+'/assets/tailwind-shim.js','window.tailwind={config:{}};');
 const fallback=['jpg-to-pdf','png-to-pdf','webp-to-pdf','merge-pdf','split-pdf','rotate-pdf','remove-pages-from-pdf','add-page-numbers-to-pdf','organize-pdf'];
 const bySource=new Map(cfg.tools.map(t=>[t.source.toLowerCase(),t.slug]));
@@ -31,6 +32,7 @@ async function vendor(raw){
  if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('Unapproved script URL');
  const v=u.href.toLowerCase();
  if(u.hostname==='cdn.tailwindcss.com')return '/assets/tailwind-shim.js';
+ if(u.hostname==='html2canvas.hertzen.com'&&u.pathname==='/dist/html2canvas.min.js')return '/assets/vendor/html2canvas-1.4.1.js';
  if(/pdf-lib/.test(v))return '/assets/vendor/pdf-lib-1.17.1.js';
  if(/chart\.js|chartjs/.test(v)&&!v.includes('plugin'))return '/assets/vendor/chart-4.4.8.js';
  if(/jspdf/.test(v)&&!v.includes('autotable'))return '/assets/vendor/jspdf-3.0.4.js';
@@ -61,11 +63,19 @@ function stripTags(html){
  .replace(/<base\b[^>]*>/gi,'');
 }
 async function convert(t,html){
+ // Several original static pages have a PHP include and a closing body but no opening body.
+ if(['view.html','svg-to-png.html'].includes(t.source))throw Error('Untrusted metadata or SVG rendering needs review');
+ html=html.replace(/<\?php\s+include\s+['"]includes\/(?:navbar|footer)\.html['"]\s*;\s*\?>/gi,'');
+ if(/<\?php/i.test(html))throw Error('Unreviewed PHP source');
+ if(!/<body[\s>]/i.test(html)&&/<\/head\s*>/i.test(html)&&/<\/body\s*>/i.test(html))html=html.replace(/<\/head\s*>/i,'</head><body>');
  if(!/<html[\s>]/i.test(html)||!/<body[\s>]/i.test(html))throw Error('Not a complete HTML document');
  if(/(?:api[_-]?key|authorization)\s*[:=]\s*["'][^"']{12,}|AIza[0-9A-Za-z_-]{35}|sk_live_[0-9a-z]+|BEGIN PRIVATE KEY/i.test(html))throw Error('Potential embedded credentials');
  if(/(?:googlesyndication|gatekeeperconsent|ezoicanalytics|googletagmanager|ezojs|adsbygoogle)/i.test(html))throw Error('Legacy tracking code requires review');
  if(/(?:https?:\/\/[^"' \t\n]*(?:pdf\.js|pdfjs|pdf\.worker))/i.test(html))throw Error('Legacy PDF renderer requires upgrade');
  html=stripTags(html);
+ html=html.replace(/<nav\b[^>]*>[\s\S]*?<\/nav\s*>/gi,m=>/Back to Home|ImgFlow/i.test(m)?'':m);
+ html=html.replace(/>\s*(?:ImgFlow|TinyWow|Toolverse)\s*</gi,'>ToolGi<');
+
  const tags=[...html.matchAll(/<script\b[^>]*\bsrc\s*=\s*(["'])(.*?)\1[^>]*>\s*<\/script>/gis)];
  for(const m of tags){const raw=m[2];if(!/^https?:\/\/|^\/\//i.test(raw))throw Error('Unreviewed local script reference');const local=await vendor(raw);html=html.replace(m[0],'<script src="'+local+'"></script>');}
  // Keep legacy inline styling; all externally hosted styles are replaced with local assets.
