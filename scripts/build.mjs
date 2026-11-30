@@ -110,6 +110,12 @@ async function convert(t,html){
  if(/(?:googlesyndication|gatekeeperconsent|ezoicanalytics|googletagmanager|ezojs|adsbygoogle)/i.test(html))throw Error('Legacy tracking code requires review');
  if(/(?:https?:\/\/[^"' \t\n]*(?:pdf\.js|pdfjs|pdf\.worker))/i.test(html))throw Error('Legacy PDF renderer requires upgrade');
  html=stripTags(html);
+ if(['text-to-pdf','csv-to-pdf','json-to-pdf','xml-to-pdf'].includes(t.slug)){
+   const old=/function download\(data, filename, type\)\s*\{[\s\S]*?window\.URL\.revokeObjectURL\(url\);\s*\}/;
+   if(!old.test(html))throw Error('PDF export adapter missing');
+   html=html.replace(old,'function download(data, filename, type) { if(typeof window.ToolGiPreparedPDF!=="function")throw Error("Export controls unavailable"); window.ToolGiPreparedPDF(new Blob([data],{type:type})); }').replace('Conversion complete! PDF downloaded.','Conversion complete! Tap Download PDF.');
+ }
+
  // Discard old website credits. Keep functional footers such as the NPV interpretation.
  html=html.replace(/<footer\b[^>]*>[\s\S]*?<\/footer>/gi,footer=>
    /(?:©|&copy;)\s*20\d{2}/i.test(footer) && !/<(?:button|input|select|textarea|a)\b/i.test(footer) ? '' : footer);
@@ -142,6 +148,7 @@ async function worker(){
  if(t.slug==='simple-interest-calculator'){html=await fs.readFile('app/interest.html','utf8');} else if(t.slug==='image-resizer'){html=await fs.readFile('app/resizer.html','utf8');} else if(t.slug==='image-compressor'){html=await fs.readFile('app/compressor.html','utf8');} else if(safeImageTools.has(t.slug)){html=safeImagePage(t);} else if(documentTools.has(t.slug)){html=documentPage(t);} else if(renderTools.has(t.slug)){html=renderPdf(t);} else if(fallback.includes(t.slug)){html=corePdf(t);}
  else{html=await convert(t,await getSource(t));}
  html=applyWorkspace(t,html).replace(/<\/head\s*>/i,'<link rel="stylesheet" href="/native-interaction.css"><script defer src="/native-interaction.js"></script></head>');
+ html=html.replace(/<\/head\s*>/i,'<link rel="stylesheet" href="/export-actions.css"><script defer src="/export-actions.js"></script></head>');
  await fs.writeFile(out+'/tools/'+t.slug+'.html',html);
  active.push({...t,url:'/tools/'+t.slug+'.html',implementation:['image-compressor','image-resizer'].includes(t.slug)?'local-image-engine':safeImageTools.has(t.slug)?'local-safe-utility':documentTools.has(t.slug)?'local-document-engine':renderTools.has(t.slug)?'local-pdf-renderer':fallback.includes(t.slug)?'local-pdf-engine':'adapted-source'});
  }catch(e){unavailable.push({source:t.source,name:t.name,reason:cleanError(e)});}
@@ -159,7 +166,7 @@ for(const name of ['index.html','offline.html','privacy.html']){const p=out+'/'+
 const groups={};const quick=['image-compressor','image-resizer','simple-interest-calculator','jpg-to-pdf','merge-pdf','split-pdf','rotate-pdf','remove-pages-from-pdf'];
 const listFiles=async dir=>{const results=[];for(const ent of await fs.readdir(out+dir,{withFileTypes:true})){const p=dir+'/'+ent.name;if(ent.isDirectory())results.push(...await listFiles(p));else results.push(p);}return results;};
 async function pack(id,name,description,files){files=[...new Set(files)];let bytes=0;for(const p of files)bytes+=(await fs.stat(out+p)).size;groups[id]={name,description,files,bytes};}
-const common=['/native-interaction.css','/native-interaction.js','/app.css','/workspace.css','/workspace.js','/legacy.css','/guard.js','/assets/tailwind.css','/assets/fontawesome/css/all.min.css','/assets/fontawesome/webfonts/fa-solid-900.woff2','/assets/fontawesome/webfonts/fa-regular-400.woff2'];
+const common=['/export-actions.css','/export-actions.js','/native-interaction.css','/native-interaction.js','/app.css','/workspace.css','/workspace.js','/legacy.css','/guard.js','/assets/tailwind.css','/assets/fontawesome/css/all.min.css','/assets/fontawesome/webfonts/fa-solid-900.woff2','/assets/fontawesome/webfonts/fa-regular-400.woff2'];
 const localImage=active.filter(t=>t.category==='image'&&t.implementation!=='local-document-engine');
 const localPdf=active.filter(t=>t.category==='pdf'&&t.implementation!=='local-document-engine');
 const other=active.filter(t=>!['image','pdf'].includes(t.category));

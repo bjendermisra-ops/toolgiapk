@@ -1,0 +1,91 @@
+'use strict';
+(function(){
+const slug=location.pathname.split('/').pop()?.replace(/\.html$/,'');
+const $=s=>document.querySelector(s);
+const visible=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
+const value=e=>e?('value'in e&&['INPUT','TEXTAREA','SELECT'].includes(e.tagName)?e.value:e.innerText||e.textContent||'').trim():'';
+const clean=s=>String(s||'').trim();
+const title=()=>document.title.split(' · ')[0]||'ToolGi';
+async function saveBlob(blob,name){
+ if(!(blob instanceof Blob)||!blob.size||blob.size>50*1024*1024)throw Error('Empty output or file exceeds 50 MB.');
+ if(typeof window.ToolGiSave==='function'){await window.ToolGiSave(blob,name);return;}
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function button(text,anchor,fn,{inside=false,hidden=false}={}){
+ if(!anchor)return null;
+ const b=document.createElement('button');b.type='button';b.className='tg-export-extra';b.dataset.tgDownload='true';b.textContent=text;b.hidden=hidden;
+ const status=document.createElement('p');status.className='tg-export-status';status.setAttribute('role','status');status.hidden=true;
+ if(inside)anchor.append(b,status);else anchor.after(b,status);
+ b.addEventListener('click',async()=>{if(b.disabled)return;b.disabled=true;status.hidden=true;try{await fn();status.textContent='File ready. Complete saving on your device.';status.hidden=false;}catch(e){status.textContent=String(e.message||'Unable to save.');status.hidden=false;}finally{b.disabled=false;}});
+ return b;
+}
+function mark(node){
+ if(!(node instanceof Element))return;
+ const elements=node.matches('button,a')?[node]:[];
+ elements.push(...node.querySelectorAll('button,a'));
+ for(const e of elements){const id=e.id||'',text=(e.textContent||'').trim();
+ if(e.hasAttribute('download')||/^(?:download|export)/i.test(id)||/^(?:download|export|save (?:result|report|pdf|image|compressed|resized|file))\b/i.test(text)||id==='save'){e.dataset.tgDownload='true';}
+ }
+}
+const textConfig={
+ 'case-converter':['#text-output','text-output.txt'],
+ 'small-text-generator':['#output-container > div','small-text.txt'],
+ 'text-to-slug-converter':['#slugOutput','slug.txt'],
+ 'md5-generator':['#output-md5','md5.txt'],
+ 'utm-builder':['#utmOutput','utm-link.txt'],
+ 'meta-tag-generator':['#metaTagsOutput','meta-tags.txt'],
+ 'canonical-tag-generator':['#canonical-output','canonical-tag.txt'],
+ 'robots-txt-generator':['#robots-output','robots.txt'],
+ 'schema-markup-generator':['#json-output','schema-markup.txt'],
+ 'open-graph-tags-generator':['#og-output','open-graph-tags.txt'],
+ 'twitter-card-generator':['#metaTagsOutput','twitter-card-tags.txt'],
+ 'xml-sitemap-generator':['#sitemap-content','sitemap-links.txt']
+};
+const reports={
+ 'simple-interest-calculator':['#results',[['Principal','#principalResult'],['Interest','#interestResult'],['Total','#totalResult']]],
+ 'cagr-calculator':['#cagr-result',[['CAGR','#cagr-result'],['Initial value','#initial-display'],['Final value','#final-display'],['Growth','#growth-display'],['Period','#period-display']]],
+ 'emergency-fund-calculator':['#results-content',[['Recommended fund','#recommended-fund'],['Current savings','#current-savings'],['Coverage','#coverage-months'],['Additional needed','#additional-needed'],['Monthly saving','#monthly-saving'],['Yearly saving','#yearly-saving']]],
+ 'cash-flow-calculator':['#results',[['Income','#totalIncome'],['Expenses','#totalExpenses'],['Net cash flow','#netCashFlow']]],
+ 'credit-utilization-calculator':['#results',[['Balance','#totalBalance'],['Limit','#totalLimit'],['Utilization','#overallUtilization'],['Advice','#adviceText']]],
+ 'credit-limit-calculator':['#result-container',[['Eligibility','#eligibility-status'],['Estimated limit','#estimated-limit'],['Debt-to-income','#dti-ratio'],['Utilization','#cur-ratio']]],
+ 'debt-to-income-ratio-calculator':['#resultSection',[['DTI','#dtiValue'],['Status','#dtiStatus'],['Income','#resIncome'],['Debt','#resDebt'],['Max EMI','#maxEMI'],['Estimated loan','#estLoan']]],
+ 'net-worth-calculator':['#resultSection',[['Assets','#totalAssets'],['Liabilities','#totalLiab'],['Net worth','#netWorth']]],
+ 'late-payment-fee-calculator':['#totalAmountResult',[['Original amount','#originalAmountResult'],['Late fee','#lateFeeResult'],['Total','#totalAmountResult']]],
+ 'mean-median-mode-range-calculator':['#result-section',[['Mean','#mean-result'],['Median','#median-result'],['Mode','#mode-result'],['Range','#range-result'],['Geometric mean','#geometric-mean-result'],['Largest','#largest-result'],['Smallest','#smallest-result'],['Sum','#sum-result'],['Count','#count-result'],['Sorted data','#sorted-data-result']]],
+ 'word-counter':['#text-input',[['Words','#word-count'],['Characters','#character-count'],['Characters excluding spaces','#character-no-spaces'],['Paragraphs','#paragraph-count']]],
+ 'expense-tracker':['#expenses-list',[['Total expenses','#total-expenses'],['Month expenses','#month-expenses'],['Today expenses','#today-expenses'],['Visible transactions','#expenses-list']]],
+ 'monthly-budget-planner':['#budget-items-list',[['Month','#current-month'],['Income','#total-income'],['Expenses','#total-expenses'],['Remaining','#remaining-budget'],['Visible budget entries','#budget-items-list']]],
+ 'retirement-calculator':['#needsContent',[['Years to retirement','#yearsToRetirement'],['Required savings','#requiredSavings'],['Projected savings','#projectedSavings'],['Monthly income','#monthlyIncome'],['Shortfall','#shortfall']]],
+ 'yearly-expense-forecaster':['#resultSection',[['Monthly average','#monthlyAvg'],['Yearly total','#yearlyTotal'],['Savings rate','#savingsRate'],['Budget score','#budgetScore'],['Year 1','#y1'],['Year 2','#y2'],['Year 3','#y3'],['Year 4','#y4'],['Year 5','#y5']]]
+};
+const unavailable=s=>!s||/^(?:[-–—]+|(?:your|generated|converted|result|output|enter|no results|loading).*(?:here|appear|first|…|\.\.\.)|https:\/\/)$/i.test(s);
+function textFrom(selector){const e=$(selector);if(!visible(e))return '';if(e.classList.contains('text-gray-500')&&slug==='text-to-slug-converter')return '';const s=value(e);return unavailable(s)?'':s;}
+function reportText(fields){const lines=fields.map(([label,sel])=>{const el=$(sel);const s=visible(el)?value(el):'';return unavailable(s)?'':label+': '+s;}).filter(Boolean);if(!lines.length)throw Error('Calculate a result first.');return title()+'\n\n'+lines.join('\n')+'\n';}
+function textFile(text,name){if(!clean(text))throw Error('Generate a result first.');return saveBlob(new Blob([text+'\n'],{type:'text/plain'}),name);}
+function mountText(){
+ const c=textConfig[slug];if(!c)return;
+ const out=$(c[0]);const anchor=out|| (slug==='small-text-generator'?$('#output-container'):null);if(!anchor)return;
+ button('Download result (.txt)',anchor,()=>{const s=textFrom(c[0]);if(!s)throw Error('Generate a result first.');return textFile(s,c[1]);});
+}
+function mountReport(){
+ const cfg=reports[slug];if(!cfg)return;
+ const anchor=$(cfg[0]);if(!anchor)return;
+ button('Download report (.txt)',anchor,()=>{if(slug==='word-counter'&&!value($('#text-input')))throw Error('Enter text first.');return textFile(reportText(cfg[1]),slug+'-report.txt');},{inside:!['INPUT','TEXTAREA','SELECT','SPAN','P','H1','H2','H3','TD','TBODY','TABLE'].includes(anchor.tagName)});
+}
+function readyPdf(){
+ const anchor=$('#convertBtn');if(!anchor)return;
+ let output=null;
+ const b=button('Download PDF',anchor,()=>{if(!output)throw Error('Convert your file first.');return saveBlob(output,slug+'-toolgi.pdf');},{hidden:true});
+ window.ToolGiPreparedPDF=blob=>{output=blob;b.hidden=false;};
+ const reset=()=>{output=null;b.hidden=true;};document.addEventListener('change',e=>{if(e.target.matches('input[type=file]'))reset();},true);anchor.addEventListener('click',reset,true);
+}
+function init(){
+ mark(document.body);new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)mark(n);}).observe(document.body,{childList:true,subtree:true});
+ mountText();mountReport();
+ if(['text-to-pdf','csv-to-pdf','json-to-pdf','xml-to-pdf'].includes(slug))readyPdf();
+ if(slug==='meta-description-tool'){const a=$('#descriptions-container');button('Download descriptions (.txt)',a,()=>textFile([...a.querySelectorAll('.preview-snippet')].map(e=>value(e)).filter(Boolean).join('\n\n'),'meta-descriptions.txt'));}
+ if(slug==='savings-goal-calculator'){const a=$('#goal-display')?.parentElement?.parentElement;button('Download savings plan (.txt)',a,()=>{const goal=value($('#goal-display'));const cards=[...a.querySelectorAll('.grid > div')].map(e=>value(e)).filter(Boolean);if(!goal||!cards.length)throw Error('Calculate a savings plan first.');return textFile(title()+'\n'+goal+'\n\n'+cards.join('\n\n'),'savings-plan.txt');});}
+ if(slug==='retirement-calculator'){for(const [id,fields] of [['savingsContent',[['Years','#yearsUntilRetirement'],['Monthly savings','#requiredMonthly'],['Annual savings','#requiredAnnual'],['Required percentage','#requiredPercentage']]],['withdrawalsContent',[['Annual withdrawal','#annualWithdrawal'],['Monthly withdrawal','#monthlyWithdrawal'],['Retirement years','#retirementYears'],['Funds last until','#fundsLastUntil']]],['longevityContent',[['Withdrawal rate','#withdrawalRateResult'],['Years until depletion','#yearsUntilDepletion'],['Depletion age','#depletionAge'],['Total withdrawn','#totalWithdrawn']]]])button('Download report (.txt)',$('#'+id),()=>textFile(reportText(fields),'retirement-'+id+'-report.txt'),{inside:true});}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();

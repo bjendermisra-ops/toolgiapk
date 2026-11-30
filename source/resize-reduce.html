@@ -355,6 +355,7 @@
         const qualityPercent = document.getElementById('qualityPercent');
         const applyBtn = document.getElementById('applyBtn');
         const downloadBtn = document.getElementById('downloadBtn');
+        const quickDownload = document.createElement('button'); quickDownload.type='button'; quickDownload.className='tg-export-extra'; quickDownload.dataset.tgDownload='true'; quickDownload.textContent='Download optimized image'; quickDownload.hidden=true; applyBtn.after(quickDownload); quickDownload.addEventListener('click',downloadImage);
         const clearBtn = document.getElementById('clearBtn');
         const platformIndicator = document.getElementById('platformIndicator');
         const platformName = document.getElementById('platformName');
@@ -549,8 +550,7 @@
             
             let targetWidthPx = Math.round(toPixels(widthInput.value, currentUnit));
             let targetHeightPx = Math.round(toPixels(heightInput.value, currentUnit));
-            if (targetWidthPx < 1) targetWidthPx = 1;
-            if (targetHeightPx < 1) targetHeightPx = 1;
+            if (!Number.isFinite(targetWidthPx)||!Number.isFinite(targetHeightPx)||targetWidthPx<1||targetHeightPx<1||targetWidthPx>12000||targetHeightPx>12000||targetWidthPx*targetHeightPx>16000000){alert('Choose valid dimensions up to 16 megapixels.');return;}
             
             const quality = parseInt(qualitySlider.value) / 100;
             const canvas = document.createElement('canvas');
@@ -570,7 +570,10 @@
             const compressQuality = (currentFormat === 'png') ? undefined : quality;
             
             const blob = await new Promise(resolve => canvas.toBlob(resolve, mimeType, compressQuality));
+            canvas.width=canvas.height=0;
+            if(!blob||blob.type!==mimeType||blob.size>50*1024*1024){alert('Unable to generate image in this format or size.');return;}
             currentOptimizedBlob = blob;
+            quickDownload.hidden=false;
             
             // Fix Broken Image: Revoke old URL before creating new one
             if (currentOptimizedUrl) {
@@ -585,7 +588,7 @@
             const savedPercent = ((originalFileSize - blob.size) / originalFileSize * 100).toFixed(1);
             optimizedMeta.innerHTML = `${newSizeKB} KB • ${targetWidthPx}×${targetHeightPx}`;
             statsPanel.classList.remove('hidden');
-            statsText.innerHTML = `💾 ${originalSizeKB} KB → ${newSizeKB} KB (${savedPercent}% smaller)`;
+            statsText.innerHTML = `💾 ${originalSizeKB} KB → ${newSizeKB} KB (${Number(savedPercent)>=0?savedPercent+'% smaller':Math.abs(Number(savedPercent)).toFixed(1)+'% larger'})`;
         }
 
         // Load image
@@ -625,16 +628,16 @@
         }
 
         // Download
-        function downloadImage() {
+        async function downloadImage() {
             if (!currentOptimizedBlob) {
                 alert('Please process an image first.');
                 return;
             }
-            const extension = currentFormat === 'jpeg' ? 'jpg' : currentFormat;
-            const link = document.createElement('a');
-            link.href = currentOptimizedUrl || URL.createObjectURL(currentOptimizedBlob);
-            link.download = `optimized_${Date.now()}.${extension}`;
-            link.click();
+            const extension = currentOptimizedBlob.type==='image/jpeg'?'jpg':currentOptimizedBlob.type.split('/')[1];
+            const stem=(originalFile?.name||'image').replace(/\.[^.]+$/,'').replace(/[^a-z0-9_-]/gi,'_').slice(0,65)||'image';
+            const name=stem+'_optimized.'+extension;
+            if(typeof window.ToolGiSave==='function'){try{await window.ToolGiSave(currentOptimizedBlob,name);}catch(e){alert('Unable to save image.');}return;}
+            const link = document.createElement('a'); link.href=currentOptimizedUrl; link.download=name; link.click();
         }
 
         // Clear
@@ -642,6 +645,7 @@
             originalImage = null;
             originalFile = null;
             currentOptimizedBlob = null;
+            quickDownload.hidden=true;
             
             if (currentOptimizedUrl) {
                 URL.revokeObjectURL(currentOptimizedUrl);

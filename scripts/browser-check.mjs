@@ -104,5 +104,19 @@ console.log('ALL-PAGE INTERACTION AUDIT: '+catalog.tools.length+' tool pages che
 assert.deepEqual(issues,[],'Tool page native interaction audit failures');
 console.log('PASS all tool pages: context menu suppression, non-editable text selection, visible back control and redundant home links');
 
+
+await p.goto(base+'/tools/resize-and-reduce-image.html');
+const fixturePng=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=320;c.height=240;const x=c.getContext('2d');x.fillStyle='#ddaa44';x.fillRect(0,0,320,240);return c.toDataURL('image/png').split(',')[1];});
+await p.locator('#fileInput').setInputFiles({name:'sample.png',mimeType:'image/png',buffer:Buffer.from(fixturePng,'base64')});
+await p.locator('#downloadBtn').waitFor({state:'visible'});
+await p.waitForFunction(()=>!!document.querySelector('.tg-export-extra:not([hidden])'));
+assert.equal(await p.locator('#downloadBtn').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(0, 221, 164)');
+o=await save(p,'.tg-export-extra:not([hidden])');assert.equal(o.bytes[0],255);assert(o.name==='sample_optimized.jpg');
+console.log('PASS Resize & Reduce actual JPEG download and visible action next to Apply');
+await p.goto(base+'/tools/case-converter.html');
+await p.locator('#text-output').evaluate(e=>e.value='TOOLGI OUTPUT TEST');
+o=await save(p,'.tg-export-extra');assert(o.bytes.toString().includes('TOOLGI OUTPUT TEST'));console.log('PASS text output download');
+await p.goto(base+'/tools/simple-interest-calculator.html');await p.locator('#principal').fill('10000');await p.locator('#rate').fill('8');await p.locator('#time').fill('2');await p.locator('#calculateBtn').click();o=await save(p,'.tg-export-extra');assert(o.bytes.toString().includes('11,600'));console.log('PASS calculator report download');
+
 assert.deepEqual(errors,[],'Unexpected browser errors');console.log('BROWSER QA PASSED');
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
