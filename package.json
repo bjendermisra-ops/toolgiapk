@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs && node scripts/check-release.mjs",
-    "test": "node scripts/check-release.mjs"
+    "test": "node scripts/check-release.mjs",
+    "test:browser": "node scripts/browser-check.mjs"
   },
   "dependencies": {
     "tailwindcss": "3.4.17",
@@ -20,5 +21,8 @@
     "@tesseract.js-data/eng": "1.0.0",
     "@tesseract.js-data/hin": "1.0.0",
     "@tesseract.js-data/mar": "1.0.0"
+  },
+  "devDependencies": {
+    "playwright": "1.56.1"
   }
 }
