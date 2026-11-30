@@ -128,10 +128,10 @@ let cursor=0;
 async function worker(){
  while(cursor<cfg.tools.length){const t=cfg.tools[cursor++];try{
  let html;
- if(safeImageTools.has(t.slug)){html=safeImagePage(t);} else if(documentTools.has(t.slug)){html=documentPage(t);} else if(renderTools.has(t.slug)){html=renderPdf(t);} else if(fallback.includes(t.slug)){html=corePdf(t);}
+ if(t.slug==='image-compressor'){html=await fs.readFile('app/compressor.html','utf8');} else if(safeImageTools.has(t.slug)){html=safeImagePage(t);} else if(documentTools.has(t.slug)){html=documentPage(t);} else if(renderTools.has(t.slug)){html=renderPdf(t);} else if(fallback.includes(t.slug)){html=corePdf(t);}
  else{html=await convert(t,await getSource(t));}
  await fs.writeFile(out+'/tools/'+t.slug+'.html',html);
- active.push({...t,url:'/tools/'+t.slug+'.html',implementation:safeImageTools.has(t.slug)?'local-safe-utility':documentTools.has(t.slug)?'local-document-engine':renderTools.has(t.slug)?'local-pdf-renderer':fallback.includes(t.slug)?'local-pdf-engine':'adapted-source'});
+ active.push({...t,url:'/tools/'+t.slug+'.html',implementation:t.slug==='image-compressor'?'local-image-engine':safeImageTools.has(t.slug)?'local-safe-utility':documentTools.has(t.slug)?'local-document-engine':renderTools.has(t.slug)?'local-pdf-renderer':fallback.includes(t.slug)?'local-pdf-engine':'adapted-source'});
  }catch(e){unavailable.push({source:t.source,name:t.name,reason:cleanError(e)});}
  }
 }
