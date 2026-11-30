@@ -28,5 +28,26 @@ await p.goto(base+'/tools/image-resizer.html');await p.locator('#sample').click(
 await p.goto(base+'/');await p.waitForFunction(()=>/tools available/.test(document.querySelector('#status').textContent));await p.locator('[data-view="all"]').click();await p.locator('#tabs button').filter({hasText:/^PDF$/}).click();await p.locator('a[href="/tools/merge-pdf.html"]').click();await p.locator('[data-tg-back]').click();await p.waitForURL(/category=pdf/);await p.waitForFunction(()=>document.querySelector('#tabs button.active')?.textContent==='PDF');assert.equal(await p.locator('.bottom svg').count(),5);console.log('PASS back restores PDF category and inline bottom icons');
 await p.goto(base+'/tools/simple-interest-calculator.html');await p.locator('#principal').fill('10000');await p.locator('#rate').fill('8');await p.locator('#time').fill('2');await p.locator('#calculateBtn').click();assert((await p.locator('#interestResult').textContent()).includes('1,600'));assert((await p.locator('#totalResult').textContent()).includes('11,600'));assert.equal(await p.locator('[data-tg-back]:visible').count(),1);const toolbar=await p.locator('.appbar').boundingBox();assert(Math.abs(toolbar.width-412)<2);console.log('PASS interest calculation and full-width single toolbar');
 await p.goto(base+'/');await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(()=>!!navigator.serviceWorker.controller);await context.setOffline(true);await p.goto(base+'/');await p.waitForFunction(()=>/tools available/.test(document.querySelector('#status').textContent));await p.goto(base+'/tools/simple-interest-calculator.html');await p.locator('#principal').fill('10000');await p.locator('#rate').fill('8');await p.locator('#time').fill('2');await p.locator('#calculateBtn').click();assert((await p.locator('#totalResult').textContent()).includes('11,600'));await p.goto(base+'/tools/image-compressor.html');await p.locator('#sample').click();await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('Ready to compress'));await p.locator('[data-size="50"]').click();await p.locator('#run').click();o=await save(p,'#save');assert(o.bytes.length<=51200);await context.setOffline(false);console.log('PASS offline catalog, calculator and image compression after initial cache');
+// Seed an older release before the new worker installs. One file is unchanged,
+// and a second simulates a tool updated in the new release.
+const upgrade=await browser.newContext();
+const page=await upgrade.newPage();
+await page.goto(base+'/assets/tailwind-input-does-not-exist');
+await page.evaluate(async()=>{
+  const old=await caches.open('toolgi-app-previous');
+  await old.add('/tools/word-counter.html');
+  await old.put('/tools/case-converter.html',new Response('outdated'));
+  await navigator.serviceWorker.register('/sw.js');
+  await navigator.serviceWorker.ready;
+});
+await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+await upgrade.setOffline(true);
+for(const slug of ['word-counter','case-converter']){
+  await page.goto(base+'/tools/'+slug+'.html?from=history');
+  assert.equal(await page.locator('[data-tg-back]').count(),1);
+}
+assert(!(await page.evaluate(()=>caches.keys())).includes('toolgi-app-previous'));
+await upgrade.close();
+console.log('PASS offline migration, updated tool content and query navigation');
 assert.deepEqual(errors,[],'Unexpected browser errors');console.log('BROWSER QA PASSED');
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
