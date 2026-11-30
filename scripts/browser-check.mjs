@@ -119,5 +119,32 @@ await p.locator('#text-input').fill('toolgi output test');await p.locator('butto
 o=await save(p,'.tg-export-extra');assert(o.bytes.toString().includes('TOOLGI OUTPUT TEST'));console.log('PASS text output download');
 await p.goto(base+'/tools/simple-interest-calculator.html');await p.locator('#principal').fill('10000');await p.locator('#rate').fill('8');await p.locator('#time').fill('2');await p.locator('#calculateBtn').click();o=await save(p,'.tg-export-extra');assert(o.bytes.toString().includes('11,600'));console.log('PASS calculator report download');
 
+
+const rasterFixtures=await p.evaluate(async()=>{const c=document.createElement('canvas');c.width=160;c.height=120;const x=c.getContext('2d');x.fillStyle='#ddaa44';x.fillRect(0,0,160,120);return Object.fromEntries(['jpeg','png','webp'].map(t=>[t,c.toDataURL('image/'+t).split(',')[1]]));});
+const converterCases=[
+ ['jpg-to-webp','jpeg','#file-input','#convert-btn','#download-btn','webp'],
+ ['jpg-to-png','jpeg','#file-upload','#convert-btn','#download-btn','png'],
+ ['png-to-jpg','png','#fileInput',null,'#downloadBtn','jpg'],
+ ['png-to-webp','png','#file-input','#convert-btn','#download-btn','webp'],
+ ['webp-to-jpg','webp','#fileInput',null,'#downloadBtn','jpg'],
+ ['webp-to-png','webp','#fileInput',null,'#downloadBtn','png'],
+ ['gif-to-jpg','gif','#file-input',null,'#download-btn','jpg']
+];
+const fixtureGIF=Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7','base64');
+for(const [slug,type,inputId,convertId,downloadId,ext] of converterCases){
+ await p.setViewportSize({width:360,height:640});await p.goto(base+'/tools/'+slug+'.html');
+ const bytes=type==='gif'?fixtureGIF:Buffer.from(rasterFixtures[type],'base64');
+ await p.locator(inputId).setInputFiles({name:'fixture.'+(type==='jpeg'?'jpg':type),mimeType:'image/'+type,buffer:bytes});
+ if(convertId){const btn=p.locator(convertId);await btn.waitFor({state:'visible'});await btn.click({timeout:15000});}
+ const saveBtn=p.locator(downloadId);await saveBtn.waitFor({state:'visible',timeout:15000});await saveBtn.scrollIntoViewIfNeeded();
+ assert(await saveBtn.evaluate(e=>{const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return r.width>0&&r.height>0&&x>=0&&x<innerWidth&&y>=0&&y<innerHeight&&e.contains(document.elementFromPoint(x,y));}),slug+' download is clipped or covered');
+ o=await save(p,downloadId);assert(o.name.toLowerCase().endsWith('.'+ext),slug+' extension');
+ if(ext==='jpg')assert(o.bytes[0]===255&&o.bytes[1]===216,slug+' JPEG signature');
+ if(ext==='png')assert(o.bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])),slug+' PNG signature');
+ if(ext==='webp')assert(o.bytes.toString('ascii',0,4)==='RIFF'&&o.bytes.toString('ascii',8,12)==='WEBP',slug+' WebP signature');
+ const dim=await p.evaluate(async b=>{const im=await createImageBitmap(new Blob([new Uint8Array(b)]));const r=[im.width,im.height];im.close();return r;},Array.from(o.bytes));assert.deepEqual(dim,type==='gif'?[1,1]:[160,120],slug+' output dimensions');
+ console.log('PASS '+slug+' mobile conversion, reachable download, actual file signature and dimensions');
+}
+
 assert.deepEqual(errors,[],'Unexpected browser errors');console.log('BROWSER QA PASSED');
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}

@@ -95,8 +95,24 @@ async function yearlyPDF(){
  }catch(e){status.textContent=String(e.message||'Unable to save PDF.');}finally{b.disabled=false;}
 }
 
+
+function expandActionContainers(){
+ for(const action of document.querySelectorAll('button,input:not([type=hidden]),select,textarea,a[download]')){
+   for(let el=action.parentElement;el&&el!==document.body;el=el.parentElement){
+     if(!el.matches('div,section,main,article,form')||el.matches('[role="dialog"],[aria-modal="true"],.fixed,.absolute')||el.closest('[role="dialog"],[aria-modal="true"],.fixed'))continue;
+     const cls=typeof el.className==='string'?el.className:'';
+     const fixed=/(?:^|\s)(?:(?:sm|md|lg|xl):)?(?:h|max-h)-(?:\[[^\]]+\]|screen|full|\d+)(?:\s|$)/.test(cls)||!!el.style.height||!!el.style.maxHeight;
+     if(!fixed)continue;
+     const controls=el.querySelectorAll('button,input:not([type=hidden]),select,textarea,a[download]');
+     const hasAction=[...controls].some(x=>x.matches('button,[data-tg-download],a[download]'));
+     const style=getComputedStyle(el);
+     if(hasAction&&controls.length>=2&&['hidden','clip'].includes(style.overflowY)&&!el.matches('[id*="canvas" i],[id*="chart" i],[id*="crop" i],[id*="preview" i]'))el.classList.add('tg-expand-workspace');
+   }
+ }
+}
+
 function init(){
- mark(document.body);new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)mark(n);}).observe(document.body,{childList:true,subtree:true});
+ mark(document.body);expandActionContainers();let queued=false;new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)mark(n);if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;expandActionContainers();});}}).observe(document.body,{childList:true,subtree:true});
  mountText();mountReport();
  if(slug==='yearly-expense-forecaster')window.ToolGiYearlyPDF=yearlyPDF;
  if(slug==='hreflang-tag-tool'){for(const key of ['html','sitemap']){const a=$('#'+key+'-details');button('Download test report (.txt)',a,()=>{const result=value(a);if(!result)throw Error('Run a test first.');return textFile(value($('#'+key+'-status'))+'\n'+result,'hreflang-'+key+'-report.txt');});}}

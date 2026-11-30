@@ -40,7 +40,7 @@
     </nav>
     <div class="container mx-auto px-4 py-8">
       <div
-        class="max-w-3xl mx-auto bg-white rounded-xl shadow-md overflow-hidden p-6 h-[400px]"
+        class="max-w-3xl mx-auto bg-white rounded-xl shadow-md p-6"
       >
         <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">
           JPG to WEBP Converter
@@ -238,6 +238,7 @@
         let originalImage = new Image();
         let webpBlob = null;
         let originalSize = 0;
+        let generation=0, busy=false, previewUrl='';
 
         // Event Listeners
         setupEventListeners();
@@ -304,6 +305,11 @@
 
         function handleFiles(files) {
           const file = files[0];
+          if(busy)return;
+          const ticket=++generation;
+          webpBlob=null; originalFile=null; downloadBtn.classList.add('hidden'); controls.classList.add('hidden'); previewSection.classList.add('hidden');
+          if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl='';webpPreview.removeAttribute('src');webpInfo.textContent='';
+          if(!file||!file.size||file.size>20*1024*1024){alert('Select a JPG image up to 20 MB.');return;}
 
           // Check if file is JPG
           if (
@@ -315,7 +321,6 @@
             return;
           }
 
-          originalFile = file;
           originalSize = file.size;
           fileInfo.textContent = `File: ${file.name} (${formatFileSize(
             file.size
@@ -325,12 +330,19 @@
           // Load image for preview
           const reader = new FileReader();
           reader.onload = function (e) {
-            originalImage.onload = function () {
+            if(ticket!==generation)return;
+            const decoded=new Image();
+            decoded.onerror=()=>{if(ticket===generation)alert('Invalid or unsupported JPG image.');};
+            decoded.onload = function () {
+              if(ticket!==generation)return;
+              if(!decoded.naturalWidth||decoded.naturalWidth*decoded.naturalHeight>16000000){alert('Image exceeds 16 megapixels.');return;}
+              originalImage=decoded;originalFile=file;
               showOriginalPreview();
               controls.classList.remove("hidden");
             };
-            originalImage.src = e.target.result;
+            decoded.src = e.target.result;
           };
+          reader.onerror=()=>{if(ticket===generation)alert('Unable to read image.');};
           reader.readAsDataURL(file);
         }
 
@@ -349,12 +361,14 @@
 
         function updateQualityValue() {
           qualityValue.textContent = qualityInput.value;
+          webpBlob=null;downloadBtn.classList.add('hidden');
         }
 
-        function maintainAspectRatio() {
-          if (!originalImage) return;
+        function maintainAspectRatio(event) {
+          if (!originalFile || !originalImage.naturalWidth) return;
 
           // Determine which field changed
+          webpBlob=null;downloadBtn.classList.add('hidden');
           const changedField = event.target.id;
           const otherField =
             changedField === "resize-width" ? "resize-height" : "resize-width";
@@ -371,8 +385,8 @@
         }
 
         async function convertToWebP() {
-          if (!originalFile) return;
-
+          if (!originalFile || busy) return;
+          busy=true;webpBlob=null;downloadBtn.classList.add('hidden');convertBtn.disabled=true;resetBtn.disabled=true;
           loading.classList.remove("hidden");
 
           try {
@@ -380,6 +394,7 @@
             const quality = parseInt(qualityInput.value) / 100;
             const width = parseInt(resizeWidth.value) || originalImage.width;
             const height = parseInt(resizeHeight.value) || originalImage.height;
+            if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>12000||height>12000||width*height>16000000)throw Error('Invalid image dimensions.');
 
             // Create canvas for conversion
             const canvas = document.createElement("canvas");
@@ -402,7 +417,10 @@
             });
 
             // Show WEBP preview
-            const webpUrl = URL.createObjectURL(webpBlob);
+            canvas.width=canvas.height=0;
+            if(!webpBlob||webpBlob.type!=='image/webp'||webpBlob.size>50*1024*1024){webpBlob=null;throw Error('WebP encoding unavailable or output too large.');}
+            if(previewUrl)URL.revokeObjectURL(previewUrl);
+            const webpUrl = previewUrl=URL.createObjectURL(webpBlob);
             webpPreview.src = webpUrl;
             webpInfo.textContent = `Dimensions: ${width} × ${height}px | Size: ${formatFileSize(
               webpBlob.size
@@ -421,25 +439,28 @@
             console.error("Conversion error:", error);
             alert("Error converting image. Please try again.");
           } finally {
-            loading.classList.add("hidden");
+            loading.classList.add("hidden");busy=false;convertBtn.disabled=false;resetBtn.disabled=false;
           }
         }
 
-        function downloadWebP() {
+        async function downloadWebP() {
           if (!webpBlob) return;
 
+          const name=originalFile.name.replace(/\.jpe?g$/i,'').replace(/[^a-z0-9_-]/gi,'_').slice(0,65)+'.webp';
+          if(typeof window.ToolGiSave==='function'){try{await window.ToolGiSave(webpBlob,name);}catch(e){alert('Unable to save image.');}return;}
           const link = document.createElement("a");
-          link.download = originalFile.name.replace(/\.jpe?g$/i, "") + ".webp";
+          link.download = name;
           link.href = URL.createObjectURL(webpBlob);
           link.click();
 
           // Clean up
           setTimeout(() => {
             URL.revokeObjectURL(link.href);
-          }, 100);
+          }, 30000);
         }
 
         function resetConverter() {
+          if(busy)return;generation++;if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl='';
           // Reset file input
           fileInput.value = "";
           originalFile = null;
