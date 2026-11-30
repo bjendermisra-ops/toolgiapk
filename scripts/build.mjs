@@ -12,8 +12,13 @@ await fs.cp('node_modules/@fortawesome/fontawesome-free/css',out+'/assets/fontaw
 await fs.cp('node_modules/@fortawesome/fontawesome-free/webfonts',out+'/assets/fontawesome/webfonts',{recursive:true});
 await fs.copyFile('node_modules/pdf-lib/dist/pdf-lib.min.js',out+'/assets/vendor/pdf-lib-1.17.1.js');
 await fs.copyFile('node_modules/chart.js/dist/chart.umd.js',out+'/assets/vendor/chart-4.4.8.js');
-await fs.copyFile('node_modules/jspdf/dist/jspdf.umd.min.js',out+'/assets/vendor/jspdf-3.0.4.js');
+await fs.copyFile('node_modules/jspdf/dist/jspdf.umd.min.js',out+'/assets/vendor/jspdf-4.2.1.js');
 await fs.copyFile('node_modules/html2canvas/dist/html2canvas.min.js',out+'/assets/vendor/html2canvas-1.4.1.js');
+await fs.mkdir(out+'/assets/pdfjs',{recursive:true});
+await fs.copyFile('node_modules/pdfjs-dist/legacy/build/pdf.mjs',out+'/assets/pdfjs/pdf.mjs');
+await fs.copyFile('node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs',out+'/assets/pdfjs/pdf.worker.mjs');
+for(const dir of ['cmaps','standard_fonts','wasm','iccs']){try{await fs.cp('node_modules/pdfjs-dist/'+dir,out+'/assets/pdfjs/'+dir,{recursive:true});}catch(e){if(e.code!=='ENOENT')throw e;}}
+await fs.copyFile('node_modules/jszip/dist/jszip.min.js',out+'/assets/vendor/jszip-3.10.1.js');
 await fs.writeFile(out+'/assets/tailwind-shim.js','window.tailwind={config:{}};');
 const fallback=['jpg-to-pdf','png-to-pdf','webp-to-pdf','merge-pdf','split-pdf','rotate-pdf','remove-pages-from-pdf','add-page-numbers-to-pdf','organize-pdf'];
 const bySource=new Map(cfg.tools.map(t=>[t.source.toLowerCase(),t.slug]));
@@ -32,7 +37,7 @@ async function vendor(raw){
  if(u.hostname==='html2canvas.hertzen.com'&&u.pathname==='/dist/html2canvas.min.js')return '/assets/vendor/html2canvas-1.4.1.js';
  if(/pdf-lib/.test(v))return '/assets/vendor/pdf-lib-1.17.1.js';
  if(/chart\.js|chartjs/.test(v)&&!v.includes('plugin'))return '/assets/vendor/chart-4.4.8.js';
- if(/jspdf/.test(v)&&!v.includes('autotable'))return '/assets/vendor/jspdf-3.0.4.js';
+ if(/jspdf/.test(v)&&!v.includes('autotable'))return '/assets/vendor/jspdf-4.2.1.js';
  if(/pdf\.js|pdfjs|pdf\.worker/.test(v))throw Error('Legacy PDF renderer requires upgrade');
  if(!['cdnjs.cloudflare.com','cdn.jsdelivr.net','unpkg.com','code.jquery.com'].includes(u.hostname))throw Error('Unapproved dependency host');
  if(!/\d+\.\d+\.\d+/.test(u.pathname)||!/\.(js|mjs)$/i.test(u.pathname))throw Error('Dependency version not pinned');
@@ -52,6 +57,13 @@ function corePdf(t){
  let hint=photo?'Select JPG, PNG or WebP images. Images become pages in selection order.':merge?'Select two or more PDF files. They will be merged in selection order.':numbers?'Page numbers are added at the bottom center.':rotate?'Rotate every page by the selected angle.':'Enter page numbers or ranges, such as 1-3,5. For Organize PDF, enter the desired page order.';
  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>'+esc(t.name)+' · ToolGi</title><link rel="stylesheet" href="/app.css"><script defer src="/assets/vendor/pdf-lib-1.17.1.js"></script><script defer src="/pdf.js"></script></head><body data-pdf-kind="'+t.slug+'"><header class="appbar"><a href="/" aria-label="Back to tools">‹ ToolGi</a><strong>'+esc(t.name)+'</strong></header><main class="tool-workspace"><h1>'+esc(t.name)+'</h1><p class="muted">'+esc(hint)+'</p><label class="file-box">Select '+(photo?'images':'PDF files')+'<input id="files" type="file" '+(photo?'accept="image/jpeg,image/png,image/webp" multiple':('accept="application/pdf,.pdf" '+(merge?'multiple':'')))+'></label><div id="selection" class="muted"></div>'+(!photo&&!merge&&!numbers&&!rotate?'<label>Pages<input id="pages" placeholder="1-3,5" autocomplete="off" maxlength="400"></label>':'')+(rotate?'<label>Rotation<select id="angle"><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>':'')+'<button id="run" class="primary">Create PDF</button><button id="save" class="secondary" hidden>Save PDF</button><p id="status" role="status" class="muted"></p><small>Local processing. Test build limits: 30 MB total, 10 files, 300 pages. Encrypted or unsupported PDFs are rejected. This is not a PDF malware scanner.</small></main></body></html>';
 }
+const renderTools=new Set(['pdf-to-jpg','pdf-to-png','pdf-to-webp','pdf-to-text','pdf-compressor','sign-pdf','pdf-to-zip']);
+function renderPdf(t){
+ const k=t.slug,sign=k==='sign-pdf',compress=k==='pdf-compressor',text=k==='pdf-to-text',zip=k==='pdf-to-zip';
+ const description=sign?'Draw your signature and add it to the selected page. This is a visible signature, not a certified digital signature.':compress?'Create a smaller image-based PDF. Searchable text, links and interactive forms will be lost. Only use this on a copy.':text?'Extract existing selectable text. Scanned documents require OCR.':zip?'Package the original PDF in a ZIP archive.': 'Render pages as images. Multiple pages are saved in one ZIP file.';
+ return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(t.name)+' · ToolGi</title><link rel="stylesheet" href="/app.css"><script defer src="/assets/vendor/pdf-lib-1.17.1.js"></script><script defer src="/assets/vendor/jszip-3.10.1.js"></script><script type="module" src="/pdf-render.js"></script></head><body data-kind="'+k+'"><header class="appbar"><a href="/">‹ ToolGi</a><strong>'+esc(t.name)+'</strong></header><main class="tool-workspace"><h1>'+esc(t.name)+'</h1><p class="muted">'+esc(description)+'</p><label class="file-box">Select PDF<input id="input" type="file" accept="application/pdf,.pdf"></label>'+ (sign?'<label>Page number<input id="page" type="number" min="1" value="1"></label><label>Draw signature</label><canvas id="signature" width="600" height="240" style="width:100%;height:140px;background:white;border:1px solid #8999ac;border-radius:8px;touch-action:none"></canvas><button id="clear" class="secondary">Clear signature</button>':!text&&!zip?'<label>Quality<select id="quality"><option value="0.7">Standard</option><option value="0.5">Small file</option><option value="0.9">High quality</option></select></label>':'')+'<button class="primary" id="run">Process PDF</button><button class="secondary" id="save" hidden>Save result</button><p role="status" id="status" class="muted"></p><small>On-device processing. Maximum 25 MB, 30 rendered pages, 50 MB output. Password-protected PDFs are not supported.</small></main></body></html>';
+}
+
 function stripTags(html){
  return html.replace(/<meta\b[^>]*(?:http-equiv\s*=\s*["']?refresh|name\s*=\s*["']?robots)[^>]*>/gi,'')
  .replace(/<link\b[^>]*rel\s*=\s*["']?canonical[^>]*>/gi,'')
@@ -95,10 +107,10 @@ let cursor=0;
 async function worker(){
  while(cursor<cfg.tools.length){const t=cfg.tools[cursor++];try{
  let html;
- if(fallback.includes(t.slug)){html=corePdf(t);}
+ if(renderTools.has(t.slug)){html=renderPdf(t);} else if(fallback.includes(t.slug)){html=corePdf(t);}
  else{html=await convert(t,await getSource(t));}
  await fs.writeFile(out+'/tools/'+t.slug+'.html',html);
- active.push({...t,url:'/tools/'+t.slug+'.html',implementation:fallback.includes(t.slug)?'local-pdf-engine':'adapted-source'});
+ active.push({...t,url:'/tools/'+t.slug+'.html',implementation:renderTools.has(t.slug)?'local-pdf-renderer':fallback.includes(t.slug)?'local-pdf-engine':'adapted-source'});
  }catch(e){unavailable.push({source:t.source,name:t.name,reason:cleanError(e)});}
  }
 }

@@ -4,14 +4,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs && node scripts/check-release.mjs",
+    "test": "node scripts/check-release.mjs"
   },
   "dependencies": {
     "tailwindcss": "3.4.17",
     "@fortawesome/fontawesome-free": "6.7.2",
     "pdf-lib": "1.17.1",
     "chart.js": "4.4.8",
-    "jspdf": "3.0.4",
-    "html2canvas": "1.4.1"
+    "jspdf": "4.2.1",
+    "html2canvas": "1.4.1",
+    "pdfjs-dist": "6.5.438",
+    "jszip": "3.10.1"
   }
 }
