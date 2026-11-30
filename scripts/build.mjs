@@ -1,0 +1,107 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+const cfg=JSON.parse(await fs.readFile('catalog.json','utf8'));
+const out='dist';
+await fs.rm(out,{recursive:true,force:true});
+await fs.mkdir(out+'/tools',{recursive:true});
+await fs.mkdir(out+'/assets/vendor',{recursive:true});
+await fs.cp('app',out,{recursive:true});
+await fs.cp('node_modules/@fortawesome/fontawesome-free/css',out+'/assets/fontawesome/css',{recursive:true});
+await fs.cp('node_modules/@fortawesome/fontawesome-free/webfonts',out+'/assets/fontawesome/webfonts',{recursive:true});
+await fs.copyFile('node_modules/pdf-lib/dist/pdf-lib.min.js',out+'/assets/vendor/pdf-lib-1.17.1.js');
+await fs.copyFile('node_modules/chart.js/dist/chart.umd.js',out+'/assets/vendor/chart-4.4.8.js');
+await fs.copyFile('node_modules/jspdf/dist/jspdf.umd.min.js',out+'/assets/vendor/jspdf-3.0.4.js');
+await fs.writeFile(out+'/assets/tailwind-shim.js','window.tailwind={config:{}};');
+const fallback=['jpg-to-pdf','png-to-pdf','webp-to-pdf','merge-pdf','split-pdf','rotate-pdf','remove-pages-from-pdf','add-page-numbers-to-pdf','organize-pdf'];
+const bySource=new Map(cfg.tools.map(t=>[t.source.toLowerCase(),t.slug]));
+const pending=new Map();
+function cleanError(e){return String(e?.message||e).slice(0,180);}
+async function getSource(t){
+ if(!/^[a-z0-9_.&-]+\.html$/i.test(t.source))throw Error('Invalid source filename');
+ try{return await fs.readFile('source/'+t.source,'utf8');}catch(e){if(e.code!=='ENOENT')throw e;}
+ const url='https://raw.githubusercontent.com/'+cfg.sourceRepo+'/'+cfg.sourceCommit+'/'+encodeURIComponent(t.source);
+ const r=await fetch(url,{signal:AbortSignal.timeout(18000),redirect:'error'});
+ if(!r.ok)throw Error('Pinned source unavailable: '+r.status);
+ const s=await r.text();if(s.length>500000)throw Error('Source exceeds size budget');return s;
+}
+async function vendor(raw){
+ let u=new URL(raw.startsWith('//')?'https:'+raw:raw);
+ if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('Unapproved script URL');
+ const v=u.href.toLowerCase();
+ if(u.hostname==='cdn.tailwindcss.com')return '/assets/tailwind-shim.js';
+ if(/pdf-lib/.test(v))return '/assets/vendor/pdf-lib-1.17.1.js';
+ if(/chart\.js|chartjs/.test(v)&&!v.includes('plugin'))return '/assets/vendor/chart-4.4.8.js';
+ if(/jspdf/.test(v)&&!v.includes('autotable'))return '/assets/vendor/jspdf-3.0.4.js';
+ if(/pdf\.js|pdfjs|pdf\.worker/.test(v))throw Error('Legacy PDF renderer requires upgrade');
+ if(!['cdnjs.cloudflare.com','cdn.jsdelivr.net','unpkg.com','code.jquery.com'].includes(u.hostname))throw Error('Unapproved dependency host');
+ if(!/\d+\.\d+\.\d+/.test(u.pathname)||!/\.(js|mjs)$/i.test(u.pathname))throw Error('Dependency version not pinned');
+ if(pending.has(u.href))return pending.get(u.href);
+ const p=(async()=>{const r=await fetch(u.href,{signal:AbortSignal.timeout(18000),redirect:'error'});if(!r.ok)throw Error('Dependency download failed: '+r.status);
+ const bytes=new Uint8Array(await r.arrayBuffer());if(!bytes.length||bytes.length>8*1024*1024)throw Error('Dependency exceeds size budget');
+ const name=crypto.createHash('sha256').update(bytes).digest('hex').slice(0,24)+'.js';
+ await fs.writeFile(out+'/assets/vendor/'+name,bytes);return '/assets/vendor/'+name;})();
+ pending.set(u.href,p);return p;
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function corePdf(t){
+ const photo=['jpg-to-pdf','png-to-pdf','webp-to-pdf'].includes(t.slug);
+ const merge=t.slug==='merge-pdf';
+ const numbers=t.slug==='add-page-numbers-to-pdf';
+ const rotate=t.slug==='rotate-pdf';
+ let hint=photo?'Select JPG, PNG or WebP images. Images become pages in selection order.':merge?'Select two or more PDF files. They will be merged in selection order.':numbers?'Page numbers are added at the bottom center.':rotate?'Rotate every page by the selected angle.':'Enter page numbers or ranges, such as 1-3,5. For Organize PDF, enter the desired page order.';
+ return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>'+esc(t.name)+' · ToolGi</title><link rel="stylesheet" href="/app.css"><script defer src="/assets/vendor/pdf-lib-1.17.1.js"></script><script defer src="/pdf.js"></script></head><body data-pdf-kind="'+t.slug+'"><header class="appbar"><a href="/" aria-label="Back to tools">‹ ToolGi</a><strong>'+esc(t.name)+'</strong></header><main class="tool-workspace"><h1>'+esc(t.name)+'</h1><p class="muted">'+esc(hint)+'</p><label class="file-box">Select '+(photo?'images':'PDF files')+'<input id="files" type="file" '+(photo?'accept="image/jpeg,image/png,image/webp" multiple':('accept="application/pdf,.pdf" '+(merge?'multiple':'')))+'></label><div id="selection" class="muted"></div>'+(!photo&&!merge&&!numbers&&!rotate?'<label>Pages<input id="pages" placeholder="1-3,5" autocomplete="off" maxlength="400"></label>':'')+(rotate?'<label>Rotation<select id="angle"><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>':'')+'<button id="run" class="primary">Create PDF</button><button id="save" class="secondary" hidden>Save PDF</button><p id="status" role="status" class="muted"></p><small>Local processing. Test build limits: 30 MB total, 10 files, 300 pages. Encrypted or unsupported PDFs are rejected. This is not a PDF malware scanner.</small></main></body></html>';
+}
+function stripTags(html){
+ return html.replace(/<meta\b[^>]*(?:http-equiv\s*=\s*["']?refresh|name\s*=\s*["']?robots)[^>]*>/gi,'')
+ .replace(/<link\b[^>]*rel\s*=\s*["']?canonical[^>]*>/gi,'')
+ .replace(/<script\b[^>]*\bsrc\s*=\s*["'][^"']*(?:googletagmanager|googlesyndication|ezoic|ezojs|gatekeeperconsent)[^"']*["'][^>]*>\s*<\/script>/gi,'')
+ .replace(/<iframe\b[\s\S]*?<\/iframe\s*>/gi,'')
+ .replace(/<base\b[^>]*>/gi,'');
+}
+async function convert(t,html){
+ if(!/<html[\s>]/i.test(html)||!/<body[\s>]/i.test(html))throw Error('Not a complete HTML document');
+ if(/(?:api[_-]?key|authorization)\s*[:=]\s*["'][^"']{12,}|AIza[0-9A-Za-z_-]{35}|sk_live_[0-9a-z]+|BEGIN PRIVATE KEY/i.test(html))throw Error('Potential embedded credentials');
+ if(/(?:googlesyndication|gatekeeperconsent|ezoicanalytics|googletagmanager|ezojs|adsbygoogle)/i.test(html))throw Error('Legacy tracking code requires review');
+ if(/(?:https?:\/\/[^"' \t\n]*(?:pdf\.js|pdfjs|pdf\.worker))/i.test(html))throw Error('Legacy PDF renderer requires upgrade');
+ html=stripTags(html);
+ const tags=[...html.matchAll(/<script\b[^>]*\bsrc\s*=\s*(["'])(.*?)\1[^>]*>\s*<\/script>/gis)];
+ for(const m of tags){const raw=m[2];if(!/^https?:\/\/|^\/\//i.test(raw))throw Error('Unreviewed local script reference');const local=await vendor(raw);html=html.replace(m[0],'<script src="'+local+'"></script>');}
+ // Keep legacy inline styling; all externally hosted styles are replaced with local assets.
+ html=html.replace(/<link\b[^>]*\bhref\s*=\s*["'](?:https?:\/\/|\/\/)[^"']+["'][^>]*>/gi,'');
+ html=html.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i,'<title>'+esc(t.name)+' · ToolGi</title>');
+ html=html.replace(/<a\b([^>]*?)\bhref\s*=\s*(["'])(.*?)\2([^>]*?)>/gis,(all,a,q,url,b)=>{
+ if(url.startsWith('#')||url.startsWith('blob:')||url.startsWith('data:'))return all;
+ let next='/';let base=url.replace(/[?#].*$/,'').split('/').pop()?.toLowerCase();
+ if(base&&bySource.has(base))next='/tools/'+bySource.get(base)+'.html';
+ return '<a'+a+'href="'+next+'"'+b+'>';
+ });
+ const head='<link rel="stylesheet" href="/assets/tailwind.css"><link rel="stylesheet" href="/assets/fontawesome/css/all.min.css"><link rel="stylesheet" href="/legacy.css"><script src="/guard.js"></script>';
+ html=html.replace(/<\/head\s*>/i,head+'</head>');
+ html=html.replace(/<body\b[^>]*>/i,m=>m+'<div class="tg-topbar"><a href="/">‹ All tools</a><span>'+esc(t.name)+'</span></div>');
+ if(/<script\b[^>]*\bsrc\s*=\s*["'](?:https?:\/\/|\/\/)/i.test(html))throw Error('External script remained');
+ return html;
+}
+const active=[],unavailable=[...cfg.withheld];
+let cursor=0;
+async function worker(){
+ while(cursor<cfg.tools.length){const t=cfg.tools[cursor++];try{
+ let html;
+ if(fallback.includes(t.slug)){html=corePdf(t);}
+ else{html=await convert(t,await getSource(t));}
+ await fs.writeFile(out+'/tools/'+t.slug+'.html',html);
+ active.push({...t,url:'/tools/'+t.slug+'.html',implementation:fallback.includes(t.slug)?'local-pdf-engine':'adapted-source'});
+ }catch(e){unavailable.push({source:t.source,name:t.name,reason:cleanError(e)});}
+ }
+}
+await Promise.all(Array.from({length:5},worker));
+active.sort((a,b)=>cfg.tools.findIndex(x=>x.slug===a.slug)-cfg.tools.findIndex(x=>x.slug===b.slug));
+if(active.length<8)throw Error('Too few available tools; refusing to deploy an empty catalog');
+await fs.writeFile(out+'/catalog.json',JSON.stringify({release:'test',sourceCommit:cfg.sourceCommit,tools:active,unavailable},null,2));
+await fs.writeFile(out+'/assets/tailwind-input.css','@tailwind base;\n@tailwind components;\n@tailwind utilities;\n');
+execFileSync(process.execPath,['node_modules/tailwindcss/lib/cli.js','-i',out+'/assets/tailwind-input.css','-o',out+'/assets/tailwind.css','--content',out+'/tools/*.html','--minify'],{stdio:'inherit'});
+await fs.rm(out+'/assets/tailwind-input.css');
+const version=(process.env.VERCEL_GIT_COMMIT_SHA||cfg.sourceCommit).slice(0,16);
+const sw=await fs.readFile(out+'/sw.js','utf8');await fs.writeFile(out+'/sw.js',sw.replace('__VERSION__',version));
+console.log('ToolGi test catalog:',active.length,'available,',unavailable.length,'withheld. Source snapshot:',cfg.sourceCommit);
