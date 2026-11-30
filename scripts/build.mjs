@@ -85,6 +85,13 @@ function safeImagePage(t){
  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(t.name)+' · ToolGi</title><link rel="stylesheet" href="/app.css"><script defer src="/assets/vendor/pdf-lib-1.17.1.js"></script><script defer src="/extras.js"></script></head><body data-kind="'+k+'"><header class="appbar"><a href="/">‹ ToolGi</a><strong>'+esc(t.name)+'</strong></header><main class="tool-workspace"><h1>'+esc(t.name)+'</h1><p class="muted">'+esc(desc)+'</p><label class="file-box">Select file<input id="input" type="file" accept="'+(pdf?'application/pdf,.pdf':svg?'image/svg+xml,.svg':meta?'image/png':'image/jpeg,image/png,image/webp')+'"></label>'+(bg?'<canvas id="preview" style="display:block;max-width:100%;max-height:280px;touch-action:manipulation;border:1px solid #52637e"></canvas><label>Tolerance<input id="tolerance" type="range" min="0" max="150" value="45"></label>':k==='image-upscaler'?'<label>Scale<select id="scale"><option value="2">2×</option><option value="1.5">1.5×</option><option value="3">3×</option></select></label>':water?'<label>Watermark text<input id="watermark" maxlength="80" placeholder="CONFIDENTIAL"></label>':'')+'<button id="run" class="primary">Process</button><button id="save" class="secondary" hidden>Save result</button><p id="status" role="status" class="muted"></p><pre id="report" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></main></body></html>';
 }
 
+function applyWorkspace(t,html){
+ const legacy=html.includes('href="/legacy.css"');
+ html=html.replace(/<body\b([^>]*)>/i,(all,attrs)=>{const classes='tg-tool '+(legacy?'tg-legacy':'tg-modern');if(/\bclass\s*=\s*["']/i.test(attrs))attrs=attrs.replace(/(\bclass\s*=\s*["'])([^"']*)/i,'$1$2 '+classes);else attrs+=' class="'+classes+'"';return '<body'+attrs+'>';});
+ html=html.replace(/(<(?:header|div)\b[^>]*class=["'](?:appbar|tg-topbar)["'][^>]*>\s*)<a\b[^>]*>[\s\S]*?<\/a>/i,'$1<a data-tg-back href="/#view=all" aria-label="Back to previous tool list"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Back</a>');
+ return html.replace(/<\/head\s*>/i,'<link rel="stylesheet" href="/workspace.css"><script defer src="/workspace.js"></script></head>');
+}
+
 function stripTags(html){
  return html.replace(/<meta\b[^>]*(?:http-equiv\s*=\s*["']?refresh|name\s*=\s*["']?robots)[^>]*>/gi,'')
  .replace(/<link\b[^>]*rel\s*=\s*["']?canonical[^>]*>/gi,'')
@@ -130,6 +137,7 @@ async function worker(){
  let html;
  if(t.slug==='image-resizer'){html=await fs.readFile('app/resizer.html','utf8');} else if(t.slug==='image-compressor'){html=await fs.readFile('app/compressor.html','utf8');} else if(safeImageTools.has(t.slug)){html=safeImagePage(t);} else if(documentTools.has(t.slug)){html=documentPage(t);} else if(renderTools.has(t.slug)){html=renderPdf(t);} else if(fallback.includes(t.slug)){html=corePdf(t);}
  else{html=await convert(t,await getSource(t));}
+ html=applyWorkspace(t,html);
  await fs.writeFile(out+'/tools/'+t.slug+'.html',html);
  active.push({...t,url:'/tools/'+t.slug+'.html',implementation:['image-compressor','image-resizer'].includes(t.slug)?'local-image-engine':safeImageTools.has(t.slug)?'local-safe-utility':documentTools.has(t.slug)?'local-document-engine':renderTools.has(t.slug)?'local-pdf-renderer':fallback.includes(t.slug)?'local-pdf-engine':'adapted-source'});
  }catch(e){unavailable.push({source:t.source,name:t.name,reason:cleanError(e)});}
