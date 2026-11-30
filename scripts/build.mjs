@@ -19,6 +19,12 @@ await fs.copyFile('node_modules/pdfjs-dist/legacy/build/pdf.mjs',out+'/assets/pd
 await fs.copyFile('node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs',out+'/assets/pdfjs/pdf.worker.mjs');
 for(const dir of ['cmaps','standard_fonts','wasm','iccs']){try{await fs.cp('node_modules/pdfjs-dist/'+dir,out+'/assets/pdfjs/'+dir,{recursive:true});}catch(e){if(e.code!=='ENOENT')throw e;}}
 await fs.copyFile('node_modules/jszip/dist/jszip.min.js',out+'/assets/vendor/jszip-3.10.1.js');
+await fs.mkdir(out+'/assets/ocr/lang',{recursive:true});
+await fs.mkdir(out+'/assets/ocr/core',{recursive:true});
+await fs.copyFile('node_modules/tesseract.js/dist/tesseract.min.js',out+'/assets/ocr/tesseract.min.js');
+await fs.copyFile('node_modules/tesseract.js/dist/worker.min.js',out+'/assets/ocr/worker.min.js');
+for(const f of await fs.readdir('node_modules/tesseract.js-core')){if(/\.wasm(?:\.js)?$/.test(f))await fs.copyFile('node_modules/tesseract.js-core/'+f,out+'/assets/ocr/core/'+f);}
+for(const lang of ['eng','hin','mar'])await fs.copyFile('node_modules/@tesseract.js-data/'+lang+'/4.0.0/'+lang+'.traineddata.gz',out+'/assets/ocr/lang/'+lang+'.traineddata.gz');
 await fs.writeFile(out+'/assets/tailwind-shim.js','window.tailwind={config:{}};');
 const fallback=['jpg-to-pdf','png-to-pdf','webp-to-pdf','merge-pdf','split-pdf','rotate-pdf','remove-pages-from-pdf','add-page-numbers-to-pdf','organize-pdf'];
 const bySource=new Map(cfg.tools.map(t=>[t.source.toLowerCase(),t.slug]));
@@ -64,6 +70,14 @@ function renderPdf(t){
  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(t.name)+' · ToolGi</title><link rel="stylesheet" href="/app.css"><script defer src="/assets/vendor/pdf-lib-1.17.1.js"></script><script defer src="/assets/vendor/jszip-3.10.1.js"></script><script type="module" src="/pdf-render.js"></script></head><body data-kind="'+k+'"><header class="appbar"><a href="/">‹ ToolGi</a><strong>'+esc(t.name)+'</strong></header><main class="tool-workspace"><h1>'+esc(t.name)+'</h1><p class="muted">'+esc(description)+'</p><label class="file-box">Select PDF<input id="input" type="file" accept="application/pdf,.pdf"></label>'+ (sign?'<label>Page number<input id="page" type="number" min="1" value="1"></label><label>Draw signature</label><canvas id="signature" width="600" height="240" style="width:100%;height:140px;background:white;border:1px solid #8999ac;border-radius:8px;touch-action:none"></canvas><button id="clear" class="secondary">Clear signature</button>':!text&&!zip?'<label>Quality<select id="quality"><option value="0.7">Standard</option><option value="0.5">Small file</option><option value="0.9">High quality</option></select></label>':'')+'<button class="primary" id="run">Process PDF</button><button class="secondary" id="save" hidden>Save result</button><p role="status" id="status" class="muted"></p><small>On-device processing. Maximum 25 MB, 30 rendered pages, 50 MB output. Password-protected PDFs are not supported.</small></main></body></html>';
 }
 
+const documentTools=new Set(['image-to-text','ocr-pdf','pdf-to-word','pdf-to-excel','pdf-to-csv','pdf-to-json','pdf-to-xml','pdf-to-html','word-to-pdf','excel-to-pdf']);
+function documentPage(t){
+ const k=t.slug,ocr=k==='image-to-text'||k==='ocr-pdf',office=k==='word-to-pdf'||k==='excel-to-pdf';
+ const accept=k==='image-to-text'?'image/jpeg,image/png,image/webp':k==='word-to-pdf'?'.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document':k==='excel-to-pdf'?'.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/pdf,.pdf';
+ const hint=ocr?'On-device OCR. Choose the document language. Accuracy depends on image quality. Scanned PDF OCR exports text, not a searchable PDF.':office?'Extract document or spreadsheet text and create a readable PDF. Original fonts, images, charts and exact layout are not preserved. DOCX/XLSX only.':'Extract selectable text from the PDF. Original layout and tables are not reconstructed; scanned pages require OCR.';
+ return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(t.name)+' · ToolGi</title><link rel="stylesheet" href="/app.css"><script defer src="/assets/vendor/pdf-lib-1.17.1.js"></script><script defer src="/assets/vendor/jszip-3.10.1.js"></script>'+(ocr?'<script defer src="/assets/ocr/tesseract.min.js"></script>':'')+'<script type="module" src="/documents.js"></script></head><body data-kind="'+k+'"><header class="appbar"><a href="/">‹ ToolGi</a><strong>'+esc(t.name)+'</strong></header><main class="tool-workspace"><h1>'+esc(t.name)+'</h1><p class="muted">'+esc(hint)+'</p><label class="file-box">Select file<input type="file" id="input" accept="'+accept+'"></label>'+(ocr?'<label>Language<select id="lang"><option value="eng">English</option><option value="hin">Hindi</option><option value="mar">Marathi</option></select></label>':'')+'<button class="primary" id="run">Convert</button><button id="save" class="secondary" hidden>Save result</button><p id="status" role="status" class="muted"></p><small>Processing stays on your device. Maximum 15 MB input, 10 OCR pages or 30 text pages. First OCR use requires downloading its local model files.</small></main></body></html>';
+}
+
 function stripTags(html){
  return html.replace(/<meta\b[^>]*(?:http-equiv\s*=\s*["']?refresh|name\s*=\s*["']?robots)[^>]*>/gi,'')
  .replace(/<link\b[^>]*rel\s*=\s*["']?canonical[^>]*>/gi,'')
@@ -107,10 +121,10 @@ let cursor=0;
 async function worker(){
  while(cursor<cfg.tools.length){const t=cfg.tools[cursor++];try{
  let html;
- if(renderTools.has(t.slug)){html=renderPdf(t);} else if(fallback.includes(t.slug)){html=corePdf(t);}
+ if(documentTools.has(t.slug)){html=documentPage(t);} else if(renderTools.has(t.slug)){html=renderPdf(t);} else if(fallback.includes(t.slug)){html=corePdf(t);}
  else{html=await convert(t,await getSource(t));}
  await fs.writeFile(out+'/tools/'+t.slug+'.html',html);
- active.push({...t,url:'/tools/'+t.slug+'.html',implementation:renderTools.has(t.slug)?'local-pdf-renderer':fallback.includes(t.slug)?'local-pdf-engine':'adapted-source'});
+ active.push({...t,url:'/tools/'+t.slug+'.html',implementation:documentTools.has(t.slug)?'local-document-engine':renderTools.has(t.slug)?'local-pdf-renderer':fallback.includes(t.slug)?'local-pdf-engine':'adapted-source'});
  }catch(e){unavailable.push({source:t.source,name:t.name,reason:cleanError(e)});}
  }
 }

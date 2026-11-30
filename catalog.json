@@ -624,6 +624,76 @@
       "name": "Hreflang Tag Tool",
       "aliases": "language tags",
       "slug": "hreflang-tag-tool"
+    },
+    {
+      "source": "image-to-text.html",
+      "category": "image",
+      "name": "Image to Text (OCR)",
+      "slug": "image-to-text",
+      "aliases": "ocr extract photo text hindi marathi english"
+    },
+    {
+      "source": "ocr-pdf.html",
+      "category": "pdf",
+      "name": "OCR PDF to Text",
+      "slug": "ocr-pdf",
+      "aliases": "scan scanned pdf optical character recognition image text"
+    },
+    {
+      "source": "pdf-to-word.html",
+      "category": "pdf",
+      "name": "PDF to Word (Text)",
+      "slug": "pdf-to-word",
+      "aliases": "pdf to docx editable text extract convert"
+    },
+    {
+      "source": "pdf-to-excel.html",
+      "category": "pdf",
+      "name": "PDF to Excel (Text Rows)",
+      "slug": "pdf-to-excel",
+      "aliases": "pdf to xlsx spreadsheet text extract"
+    },
+    {
+      "source": "pdf-to-csv.html",
+      "category": "pdf",
+      "name": "PDF to CSV (Text Rows)",
+      "slug": "pdf-to-csv",
+      "aliases": "extract text spreadsheet comma separated"
+    },
+    {
+      "source": "pdf-to-json.html",
+      "category": "pdf",
+      "name": "PDF to JSON",
+      "slug": "pdf-to-json",
+      "aliases": "extract text data per page"
+    },
+    {
+      "source": "pdf-to-xml.html",
+      "category": "pdf",
+      "name": "PDF to XML",
+      "slug": "pdf-to-xml",
+      "aliases": "extract text data per page"
+    },
+    {
+      "source": "pdf-to-html.html",
+      "category": "pdf",
+      "name": "PDF to HTML (ZIP)",
+      "slug": "pdf-to-html",
+      "aliases": "extract text html document"
+    },
+    {
+      "source": "word-to-pdf.html",
+      "category": "pdf",
+      "name": "Word to PDF (DOCX Text)",
+      "slug": "word-to-pdf",
+      "aliases": "docx convert text document pdf"
+    },
+    {
+      "source": "excel-to-pdf.html",
+      "category": "pdf",
+      "name": "Excel to PDF (XLSX Text)",
+      "slug": "excel-to-pdf",
+      "aliases": "xlsx spreadsheet convert pdf"
     }
   ],
   "withheld": [
@@ -636,36 +706,6 @@
       "source": "colorize-photo.html",
       "name": "Colorize Photo",
       "reason": "Simulated filter, not genuine AI colorization"
-    },
-    {
-      "source": "pdf-to-word.html",
-      "name": "PDF to Word",
-      "reason": "Editable document conversion not verified"
-    },
-    {
-      "source": "pdf-to-excel.html",
-      "name": "PDF to Excel",
-      "reason": "Table extraction accuracy requires review"
-    },
-    {
-      "source": "word-to-pdf.html",
-      "name": "Word to PDF",
-      "reason": "Missing dependency"
-    },
-    {
-      "source": "excel-to-pdf.html",
-      "name": "Excel to PDF",
-      "reason": "Incorrect title/incomplete conversion"
-    },
-    {
-      "source": "ocr-pdf.html",
-      "name": "OCR PDF",
-      "reason": "Missing dependency"
-    },
-    {
-      "source": "image-to-text.html",
-      "name": "Image to Text",
-      "reason": "OCR worker and model review"
     },
     {
       "source": "repair.html",
@@ -696,26 +736,6 @@
       "source": "pre-rendering-testing-tool.html",
       "name": "Pre-rendering Test",
       "reason": "Remote simulation unverified"
-    },
-    {
-      "source": "pdf-to-html.html",
-      "name": "PDF to HTML",
-      "reason": "Unsafe HTML output review"
-    },
-    {
-      "source": "pdf-to-csv.html",
-      "name": "PDF to CSV",
-      "reason": "Table extraction review"
-    },
-    {
-      "source": "pdf-to-json.html",
-      "name": "PDF to JSON",
-      "reason": "Extraction review"
-    },
-    {
-      "source": "pdf-to-xml.html",
-      "name": "PDF to XML",
-      "reason": "Extraction review"
     },
     {
       "source": "tax-aware-retirement-planner.html",
