@@ -51,6 +51,25 @@ await upgrade.close();
 console.log('PASS offline migration, updated tool content and query navigation');
 
 const auditContext=await browser.newContext({viewport:{width:360,height:800},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+// Start a finger gesture inside the same text fields as the reported Android issue.
+const swipePage=await auditContext.newPage();
+const touch=await auditContext.newCDPSession(swipePage);
+for(const slug of ['text-to-slug-converter','word-counter']){
+  await swipePage.goto(base+'/tools/'+slug+'.html');
+  await swipePage.waitForFunction(()=>document.documentElement.dataset.tgInteraction==='ready');
+  const field=await swipePage.locator('textarea').first().boundingBox();
+  assert(field,slug+' text field missing');
+  const x=Math.round(field.x+field.width/2);
+  const start=Math.min(740,Math.round(field.y+field.height/2));
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:start}]});
+  for(let y=start-20;y>=Math.max(65,start-200);y-=20){
+    await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y}]});
+  }
+  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await swipePage.waitForFunction(()=>window.scrollY>10,null,{timeout:3000});
+}
+await swipePage.close();
+console.log('PASS upward touch swipes from inside Slug Converter and Word Counter text fields');
 const catalog=JSON.parse(await fs.readFile('dist/catalog.json','utf8'));
 const issues=[],observations=[];
 let auditCursor=0;

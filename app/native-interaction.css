@@ -1,6 +1,13 @@
 /* Interaction polish only: existing colors, spacing and tool layouts are preserved. */
 html.tg-app-interaction{overscroll-behavior:none;-webkit-touch-callout:none}
-.tg-app-interaction body{overscroll-behavior-y:none}
+/* Let pans that start inside the tool body continue to the viewport. */
+.tg-app-interaction body{overscroll-behavior-y:auto}
+html.tg-app-interaction:has(> body.tg-tool){overflow-y:auto!important}
+html.tg-app-interaction > body.tg-tool{
+  overflow:visible!important;
+  height:auto;
+  max-height:none;
+}
 .tg-app-interaction body,.tg-app-interaction body *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .tg-app-interaction input:not([type=button]):not([type=submit]):not([type=file]):not([type=range]):not([type=checkbox]):not([type=radio]),.tg-app-interaction textarea,.tg-app-interaction [contenteditable="true"]{-webkit-user-select:text;user-select:text}
 .tg-app-interaction img:not([draggable="true"]){-webkit-user-drag:none}
