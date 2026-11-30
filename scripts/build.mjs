@@ -78,6 +78,13 @@ function documentPage(t){
  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(t.name)+' · ToolGi</title><link rel="stylesheet" href="/app.css"><script defer src="/assets/vendor/pdf-lib-1.17.1.js"></script><script defer src="/assets/vendor/jszip-3.10.1.js"></script>'+(ocr?'<script defer src="/assets/ocr/tesseract.min.js"></script>':'')+'<script type="module" src="/documents.js"></script></head><body data-kind="'+k+'"><header class="appbar"><a href="/">‹ ToolGi</a><strong>'+esc(t.name)+'</strong></header><main class="tool-workspace"><h1>'+esc(t.name)+'</h1><p class="muted">'+esc(hint)+'</p><label class="file-box">Select file<input type="file" id="input" accept="'+accept+'"></label>'+(ocr?'<label>Language<select id="lang"><option value="eng">English</option><option value="hin">Hindi</option><option value="mar">Marathi</option></select></label>':'')+'<button class="primary" id="run">Convert</button><button id="save" class="secondary" hidden>Save result</button><p id="status" role="status" class="muted"></p><small>Processing stays on your device. Maximum 15 MB input, 10 OCR pages or 30 text pages. First OCR use requires downloading its local model files.</small></main></body></html>';
 }
 
+const safeImageTools=new Set(['remove-solid-background','image-upscaler','png-metadata-viewer','svg-to-png','add-watermark-to-pdf','resave-pdf']);
+function safeImagePage(t){
+ const k=t.slug,svg=k==='svg-to-png',meta=k==='png-metadata-viewer',pdf=k==='add-watermark-to-pdf'||k==='resave-pdf',bg=k==='remove-solid-background',water=k==='add-watermark-to-pdf';
+ const desc=svg?'Convert a static, self-contained SVG. Embedded scripts, external resources, animation, stylesheets and unsupported complex features are rejected.':meta?'Inspect PNG dimensions, bit depth, color type and chunk types. Metadata is not executed or expanded.':bg?'Tap a background color to remove connected areas. Best for solid-color backgrounds; not AI portrait segmentation.':water?'Add visible text watermark to every page. English/Latin text only.':pdf?'Re-save a readable PDF. Severely corrupted or encrypted files cannot be recovered.':'Enlarge a photo using high-quality interpolation. This is not AI enhancement and cannot recover lost detail.';
+ return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(t.name)+' · ToolGi</title><link rel="stylesheet" href="/app.css"><script defer src="/assets/vendor/pdf-lib-1.17.1.js"></script><script defer src="/extras.js"></script></head><body data-kind="'+k+'"><header class="appbar"><a href="/">‹ ToolGi</a><strong>'+esc(t.name)+'</strong></header><main class="tool-workspace"><h1>'+esc(t.name)+'</h1><p class="muted">'+esc(desc)+'</p><label class="file-box">Select file<input id="input" type="file" accept="'+(pdf?'application/pdf,.pdf':svg?'image/svg+xml,.svg':meta?'image/png':'image/jpeg,image/png,image/webp')+'"></label>'+(bg?'<canvas id="preview" style="display:block;max-width:100%;max-height:280px;touch-action:manipulation;border:1px solid #52637e"></canvas><label>Tolerance<input id="tolerance" type="range" min="0" max="150" value="45"></label>':k==='image-upscaler'?'<label>Scale<select id="scale"><option value="2">2×</option><option value="1.5">1.5×</option><option value="3">3×</option></select></label>':water?'<label>Watermark text<input id="watermark" maxlength="80" placeholder="CONFIDENTIAL"></label>':'')+'<button id="run" class="primary">Process</button><button id="save" class="secondary" hidden>Save result</button><p id="status" role="status" class="muted"></p><pre id="report" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></main></body></html>';
+}
+
 function stripTags(html){
  return html.replace(/<meta\b[^>]*(?:http-equiv\s*=\s*["']?refresh|name\s*=\s*["']?robots)[^>]*>/gi,'')
  .replace(/<link\b[^>]*rel\s*=\s*["']?canonical[^>]*>/gi,'')
@@ -121,10 +128,10 @@ let cursor=0;
 async function worker(){
  while(cursor<cfg.tools.length){const t=cfg.tools[cursor++];try{
  let html;
- if(documentTools.has(t.slug)){html=documentPage(t);} else if(renderTools.has(t.slug)){html=renderPdf(t);} else if(fallback.includes(t.slug)){html=corePdf(t);}
+ if(safeImageTools.has(t.slug)){html=safeImagePage(t);} else if(documentTools.has(t.slug)){html=documentPage(t);} else if(renderTools.has(t.slug)){html=renderPdf(t);} else if(fallback.includes(t.slug)){html=corePdf(t);}
  else{html=await convert(t,await getSource(t));}
  await fs.writeFile(out+'/tools/'+t.slug+'.html',html);
- active.push({...t,url:'/tools/'+t.slug+'.html',implementation:documentTools.has(t.slug)?'local-document-engine':renderTools.has(t.slug)?'local-pdf-renderer':fallback.includes(t.slug)?'local-pdf-engine':'adapted-source'});
+ active.push({...t,url:'/tools/'+t.slug+'.html',implementation:safeImageTools.has(t.slug)?'local-safe-utility':documentTools.has(t.slug)?'local-document-engine':renderTools.has(t.slug)?'local-pdf-renderer':fallback.includes(t.slug)?'local-pdf-engine':'adapted-source'});
  }catch(e){unavailable.push({source:t.source,name:t.name,reason:cleanError(e)});}
  }
 }

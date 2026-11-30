@@ -694,23 +694,41 @@
       "name": "Excel to PDF (XLSX Text)",
       "slug": "excel-to-pdf",
       "aliases": "xlsx spreadsheet convert pdf"
+    },
+    {
+      "source": "bg.html",
+      "category": "image",
+      "name": "Remove Solid Background",
+      "slug": "remove-solid-background",
+      "aliases": "remove background eraser transparent photo color"
+    },
+    {
+      "source": "upscale.html",
+      "category": "image",
+      "name": "Image Upscaler (Resize)",
+      "slug": "image-upscaler",
+      "aliases": "enlarge image 2x scale bigger non ai"
+    },
+    {
+      "source": "add-watermark.html",
+      "category": "pdf",
+      "name": "Add Watermark to PDF",
+      "slug": "add-watermark-to-pdf",
+      "aliases": "pdf text watermark stamp"
+    },
+    {
+      "source": "repair.html",
+      "category": "pdf",
+      "name": "Re-save PDF (Limited Repair)",
+      "slug": "resave-pdf",
+      "aliases": "repair pdf rebuild readable damaged document"
     }
   ],
   "withheld": [
     {
-      "source": "bg.html",
-      "name": "Background Remover",
-      "reason": "External API/credential review"
-    },
-    {
       "source": "colorize-photo.html",
       "name": "Colorize Photo",
       "reason": "Simulated filter, not genuine AI colorization"
-    },
-    {
-      "source": "repair.html",
-      "name": "Repair PDF",
-      "reason": "Repair behavior unverified"
     },
     {
       "source": "html-to-pdf.html",
@@ -751,16 +769,6 @@
       "source": "speech-to-pdf.html",
       "name": "Speech to PDF",
       "reason": "Browser and remote speech support review"
-    },
-    {
-      "source": "upscale.html",
-      "name": "Image Upscaler",
-      "reason": "Quality claim review"
-    },
-    {
-      "source": "add-watermark.html",
-      "name": "Add Watermark",
-      "reason": "Duplicate or differing output format review"
     }
   ]
 }
