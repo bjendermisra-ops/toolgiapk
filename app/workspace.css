@@ -28,3 +28,20 @@ body.tg-tool.tg-light,body.tg-tool:has(#packs){--tg-bg:#fffcf0;--tg-panel:#fff;-
 .tg-tool #save{background:#00dda4!important}
 .tg-tool .cmp-hero{background:#ffe500!important;color:#111!important}.tg-tool .cmp-hero h1,.tg-tool .cmp-hero h1 span,.tg-tool .cmp-hero p{color:#111!important}
 .tg-tool.tg-light .stat-row span,.tg-tool.tg-light .preview{background:#e2fff2!important;color:#111!important}.tg-tool.tg-light .stat-row strong{color:#165a43}
+
+/* Static application chrome has no selection handles. Text fields remain editable. */
+html{overscroll-behavior-x:none}
+body,button,a,label,img,svg,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable=true],[contenteditable=plaintext-only]{-webkit-user-select:text;user-select:text}
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
+button:active:not(:disabled),a[role=button]:active{filter:brightness(.94)}
+body.tg-tool.tg-legacy label,body.tg-tool.tg-legacy .text-black{color:var(--tg-ink)!important}
+body.tg-tool.tg-legacy button:is(.bg-blue-600,.bg-green-600,.bg-indigo-600,.bg-purple-600,.bg-emerald-600){
+ background:#ffe500!important;color:#101010!important;border:2px solid #101010!important;
+ border-radius:10px!important;box-shadow:2px 3px #101010!important;min-height:44px;padding:8px 12px!important
+}
+body.tg-tool.tg-legacy button:is(.copy-btn,[id^=copy i],[id^=reset i]){
+ background:var(--tg-panel)!important;color:var(--tg-ink)!important;border:2px solid var(--tg-border)!important;border-radius:10px!important;min-height:44px
+}
+body.tg-tool.tg-legacy .copy-btn.copied{background:#00dda4!important;color:#101010!important}
+body.tg-tool.tg-legacy .tg-topbar{position:sticky!important;inset-block-start:0!important}

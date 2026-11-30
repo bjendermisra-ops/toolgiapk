@@ -1,10 +1,13 @@
 'use strict';
 (function(){
+// A result's explicit Copy action stays available without the browser long-press menu.
+document.addEventListener('contextmenu', event => event.preventDefault(), true);
+try{const t=JSON.parse(localStorage.getItem('tg-theme')||'"light"');if(t==='light')document.body.classList.add('tg-light');}catch{}
 const path=location.pathname;
 if(!/^\/tools\/[a-z0-9-]+\.html$/.test(path))return;
 const back=document.querySelector('[data-tg-back]');
 if(back){back.addEventListener('click',e=>{e.preventDefault();let target='/#view=all';try{const s=sessionStorage.getItem('tg-return');if(s&&/^\/(?:#[^<>\s]*)?$/.test(s))target=s;}catch{}try{const ref=new URL(document.referrer);if(ref.origin===location.origin&&ref.pathname==='/'){history.back();return;}}catch{}location.assign(target);});}
-try{const t=JSON.parse(localStorage.getItem('tg-theme')||'"light"');if(t==='light')document.body.classList.add('tg-light');}catch{}
+
 const top=document.querySelector('.tg-topbar');
 if(top){
   // The original page may set body flex alignment/padding for a desktop navigation bar.
