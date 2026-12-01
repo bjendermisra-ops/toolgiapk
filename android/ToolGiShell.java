@@ -42,8 +42,22 @@ public final class ToolGiShell implements Application.ActivityLifecycleCallbacks
     private static final String STARTER_PATH="/offline-starter.html";
     private static final String NOTIF_PERMISSION="android.permission.POST_NOTIFICATIONS", DOWNLOAD_CHANNEL="toolgi_exports_v2", UPDATE_CHANNEL="toolgi_updates";
     private int BG,PANEL,INK,MUTED,ACCENT,EDGE;
-    private boolean day,fromSettingsInfo;
-    private String settingsReturnUrl;
+    private boolean day;
+    private final ArrayDeque<ReturnPoint> backStack=new ArrayDeque<>();
+    private boolean returning;
+    private int webFloor;
+    private String failedMainUrl="",countedTool="";
+    private static final class ReturnPoint {
+        final String screen,url; final int index,floor;
+        ReturnPoint(String s,String u,int i,int f){screen=s;url=u;index=i;floor=f;}
+    }
+    private void rememberScreen(){
+        if(returning)return;
+        WebBackForwardList history=web.copyBackForwardList();
+        String screen=!nativeScreen.isEmpty()?nativeScreen:home?"home":"web";
+        backStack.push(new ReturnPoint(screen,web.getUrl(),history.getCurrentIndex(),webFloor));
+        if(backStack.size()>64)backStack.removeLast();
+    }
     private String appearance(){return prefs.getString("appearance","auto");}
     private String appearanceName(){String mode=appearance();return mode.equals("auto")?"Automatic":mode.equals("light")?"Day":"Night";}
     private boolean isDay(){int h=java.time.LocalTime.now().getHour();String m=appearance();return m.equals("light")||(m.equals("auto")&&h>=6&&h<18);}
@@ -154,6 +168,7 @@ public final class ToolGiShell implements Application.ActivityLifecycleCallbacks
         Picker old=(Picker)a.getFragmentManager().findFragmentByTag("toolgi_picker");picker=old==null?new Picker():old;picker.owner=this;
         if(old==null)a.getFragmentManager().beginTransaction().add(picker,"toolgi_picker").commitNow();
         a.getApplication().registerActivityLifecycleCallbacks(this);
+        if(Build.VERSION.SDK_INT>=33)BackGesture.register(a,this);
         createNotificationChannels(); startNetworkMonitor();
         coldPending=coldPending&&configured&&adsConnected()&&!adFree();
         showStartupCover();
@@ -204,7 +219,7 @@ public final class ToolGiShell implements Application.ActivityLifecycleCallbacks
     private void dnsHelp(){String dns=filteringDns();String message=dns.isEmpty()?"No known ad-filtering Private DNS detected. Other blockers may still be active; ad unavailability can also be caused by network or advertiser demand.":"Known ad-filtering Private DNS detected: "+dns+". If you want to support ToolGi with ads, you can choose Automatic Private DNS or a non-filtering provider. Your settings remain your choice.";showDialog(dialog().setTitle("Ad connection settings").setMessage(message+"\n\nOn some phones: Settings → Network & internet / More connections → Private DNS. For VPN-based blockers, use their own settings or allowlist ToolGi.").setPositiveButton("Network settings",(d,w)->openNetworkSettings(false)).setNeutralButton("VPN settings",(d,w)->openNetworkSettings(true)).setNegativeButton("Continue",null));}
     private void clearBody(){if(web.getParent()==body){body.removeView(web);web.onPause();}body.removeAllViews();}
     private LinearLayout scrollBody(){ScrollView sc=new ScrollView(a);sc.setFillViewport(true);sc.setClipToPadding(false);LinearLayout l=new LinearLayout(a);l.setOrientation(1);l.setPadding(dp(14),dp(8),dp(14),dp(18));sc.addView(l);body.addView(sc,new LinearLayout.LayoutParams(-1,0,1));return l;}
-    private LinearLayout nativePage(String title,String subtitle,String screen){nativeScreen=screen;home=false;closePort();web.stopLoading();clearBody();refreshBanner();LinearLayout l=scrollBody();LinearLayout top=new LinearLayout(a);top.setGravity(Gravity.CENTER_VERTICAL);TextView mark=heading("T",25);mark.setGravity(Gravity.CENTER);mark.setBackground(surface(0xff2ca1ff,0xff9e35eb,0xffd39aff,13));top.addView(mark,new LinearLayout.LayoutParams(dp(46),dp(46)));TextView brand=heading("  ToolGi",24);top.addView(brand,new LinearLayout.LayoutParams(0,dp(48),1));top.addView(button("Back",v->resumeTools()));l.addView(top);LinearLayout hero=card(l,0xff2b203e,0xff201a30,0xff594771);hero.addView(heading(title,27));hero.addView(detail(subtitle));return l;}
+    private LinearLayout nativePage(String title,String subtitle,String screen){if(!screen.equals(nativeScreen))rememberScreen();nativeScreen=screen;home=false;closePort();web.stopLoading();clearBody();refreshBanner();LinearLayout l=scrollBody();LinearLayout top=new LinearLayout(a);top.setGravity(Gravity.CENTER_VERTICAL);TextView mark=heading("T",25);mark.setGravity(Gravity.CENTER);mark.setBackground(surface(0xff2ca1ff,0xff9e35eb,0xffd39aff,13));top.addView(mark,new LinearLayout.LayoutParams(dp(46),dp(46)));TextView brand=heading("  ToolGi",24);top.addView(brand,new LinearLayout.LayoutParams(0,dp(48),1));top.addView(button("Back",v->onBack()));l.addView(top);LinearLayout hero=card(l,0xff2b203e,0xff201a30,0xff594771);hero.addView(heading(title,27));hero.addView(detail(subtitle));return l;}
     private final class NavIcon extends View {
         private final int kind; private final android.graphics.Paint p=new android.graphics.Paint(3);
         NavIcon(int k){super(a);kind=k;setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);}
@@ -213,11 +228,15 @@ public final class ToolGiShell implements Application.ActivityLifecycleCallbacks
     private void navItem(LinearLayout nav,String title,int kind,boolean selected,View.OnClickListener click){LinearLayout item=new LinearLayout(a);item.setOrientation(1);item.setGravity(Gravity.CENTER);item.setPadding(dp(2),dp(5),dp(2),dp(5));item.setBackground(surface(selected?0xff7042cb:0xff211834,selected?0xff5834a4:0xff1a132b,selected?0xffa88bea:0xff322645,12));item.addView(new NavIcon(kind),new LinearLayout.LayoutParams(dp(24),dp(24)));TextView t=label(title,10);t.setGravity(Gravity.CENTER);item.addView(t,new LinearLayout.LayoutParams(-1,-2));item.setContentDescription(title);item.setFocusable(true);item.setClickable(true);item.setOnClickListener(click);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(56),1);lp.setMargins(dp(2),0,dp(2),0);nav.addView(item,lp);}
     private void nativeNav(){LinearLayout nav=new LinearLayout(a);nav.setPadding(dp(5),dp(5),dp(5),dp(6));nav.setBackgroundColor(BG);navItem(nav,"Home",0,false,v->openTools());navItem(nav,"Tools",1,false,v->openCatalog());navItem(nav,"My Files",2,nativeScreen.equals("files"),v->showFiles());navItem(nav,"Activity",3,nativeScreen.equals("activity"),v->showActivity());navItem(nav,"More",4,nativeScreen.equals("settings"),v->showSettings());body.addView(nav,new LinearLayout.LayoutParams(-1,-2));}
 
-    private void showHome(){home=true;closePort();web.stopLoading();clearBody();header.setText("ToolGi");LinearLayout l=scrollBody();l.addView(label("Everyday tools",26));l.addView(label(configured?"Open the tool catalog or find your saved files.":"Development build · Connect the separate ToolGi app deployment to enable the tool catalog.",16));
+    private void showHome(){nativeScreen="";home=true;closePort();web.stopLoading();clearBody();header.setText("ToolGi");LinearLayout l=scrollBody();l.addView(label("Everyday tools",26));l.addView(label(configured?"Open the tool catalog or find your saved files.":"Development build · Connect the separate ToolGi app deployment to enable the tool catalog.",16));
         l.addView(button("Open tools",v->{if(configured)openTools();else toast("Tool catalog URL is not configured yet");}));
         l.addView(button("My saved files",v->showFiles()));l.addView(button("Share ToolGi",v->shareApp()));l.addView(button("Notification settings",v->notificationSettings()));
         l.addView(label("PDF • Image • Finance • Calculators • Text tools",14));refreshBanner();}
-    private void showWeb(String url){home=false;nativeScreen="";clearBody();header.setText("Tools");body.addView(web,new LinearLayout.LayoutParams(-1,-1));web.onResume();if(url!=null)web.loadUrl(url);else if(trusted(web.getUrl()))connectPort();else web.loadUrl(ToolGiConfig.TOOL_HOME);refreshBanner();}
+    private void showWeb(String url){
+        if(!returning&&(!nativeScreen.isEmpty()||(home&&body.getChildCount()>0&&web.getParent()!=body))){
+            rememberScreen();webFloor=web.copyBackForwardList().getCurrentIndex()+(url==null?0:1);
+        }
+        home=false;nativeScreen="";clearBody();header.setText("Tools");body.addView(web,new LinearLayout.LayoutParams(-1,-1));web.onResume();if(url!=null)web.loadUrl(url);else if(trusted(web.getUrl()))connectPort();else web.loadUrl(ToolGiConfig.TOOL_HOME);refreshBanner();}
     private String starterUrl(){return ToolGiConfig.TOOL_HOME+"offline-starter.html";}
     private boolean starter(String u){return trusted(u)&&STARTER_PATH.equals(Uri.parse(u).getPath());}
     private boolean networkReady(){try{android.net.ConnectivityManager cm=a.getSystemService(android.net.ConnectivityManager.class);android.net.Network n=cm==null?null:cm.getActiveNetwork();android.net.NetworkCapabilities caps=n==null?null:cm.getNetworkCapabilities(n);return caps!=null&&caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)&&caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);}catch(Exception e){return false;}}
@@ -228,8 +247,7 @@ public final class ToolGiShell implements Application.ActivityLifecycleCallbacks
     private void openTools(){if(!networkReady()&&!prefs.getBoolean("catalog_seen_v11",false))showStarter();else showWeb(ToolGiConfig.TOOL_HOME);}
     private void openCatalog(){if(!networkReady()&&!prefs.getBoolean("catalog_seen_v11",false))showStarter();else showWeb(ToolGiConfig.TOOL_HOME+"#view=all");}
     private void resumeTools(){
-        String target=settingsReturnUrl;settingsReturnUrl=null;fromSettingsInfo=false;
-        showWeb(trusted(target)?target:null);
+        onBack();
     }
     private boolean trusted(String url){if(!configured||url==null)return false;try{Uri x=Uri.parse(url);return "https".equalsIgnoreCase(x.getScheme())&&origin.getHost().equalsIgnoreCase(x.getHost())&&origin.getPort()==x.getPort()&&x.getUserInfo()==null;}catch(Exception e){return false;}}
     /** Disable browser context menus without consuming normal taps, scrolling or keyboard input. */
@@ -247,12 +265,13 @@ public final class ToolGiShell implements Application.ActivityLifecycleCallbacks
                 if(("https".equalsIgnoreCase(scheme)&&!trusted(x.toString()))||"http".equalsIgnoreCase(scheme)||"file".equalsIgnoreCase(scheme))return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",java.util.Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
                 return super.shouldInterceptRequest(v,r);
             }
-            @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap f){maybeInterstitial(url);lastToolPath=trusted(url)?String.valueOf(Uri.parse(url).getPath()):"";closePort();refreshBanner();pageReady=false;final int epoch=++pageEpoch;if(!trusted(url)){v.stopLoading();showHome();return;}if(!starter(url)){ui.postDelayed(()->{if(!dead&&!home&&web.getParent()==body&&epoch==pageEpoch&&!pageReady&&!starter(web.getUrl())){web.stopLoading();showStarter();}},9000);}}
+            @Override public void doUpdateVisitedHistory(WebView v,String url,boolean reload){trackNavigation(url);}
+            @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap f){trackNavigation(url);closePort();refreshBanner();pageReady=false;final int epoch=++pageEpoch;if(!trusted(url)){v.stopLoading();showHome();return;}if(!starter(url)){ui.postDelayed(()->{if(!dead&&!home&&web.getParent()==body&&epoch==pageEpoch&&!pageReady&&!starter(web.getUrl())){failedMainUrl=url;web.stopLoading();showStarter();}},9000);}}
             @Override public void onPageCommitVisible(WebView v,String url){if(trusted(url)){syncWebTheme();refreshBanner();maybeColdOpen();}}
-            @Override public void onPageFinished(WebView v,String url){if(trusted(url)&&!home){pageReady=true;syncWebTheme();refreshBanner();finishStartupLoad();v.evaluateJavascript("(function(){if(window.__tgNativeInteraction)return;window.__tgNativeInteraction=true;document.documentElement.classList.add('tg-native-host');const style=document.createElement('style');style.textContent='html.tg-native-host{overscroll-behavior:none;-webkit-touch-callout:none}.tg-native-host body,.tg-native-host body *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}.tg-native-host input:not([type=button]):not([type=submit]):not([type=file]):not([type=range]):not([type=checkbox]):not([type=radio]),.tg-native-host textarea,.tg-native-host [contenteditable=true]{-webkit-user-select:text;user-select:text}.tg-native-host img:not([draggable=true]){-webkit-user-drag:none}';(document.head||document.documentElement).appendChild(style);document.addEventListener('contextmenu',function(e){e.preventDefault();},true);document.addEventListener('dragstart',function(e){const t=e.target;if(t&&t.closest&&t.closest('img,a')&&!t.closest('[draggable=true]'))e.preventDefault();},true);})();",null);connectPort();String path=Uri.parse(url).getPath();if("/".equals(path)||"/index.html".equals(path)){v.evaluateJavascript("Boolean(document.querySelector('#status') && document.querySelector('#listing'))",value->{if("true".equals(value))prefs.edit().putBoolean("catalog_seen_v11",true).apply();});}}refreshBanner();}
+            @Override public void onPageFinished(WebView v,String url){if(trusted(url)&&!home){if(url.equals(v.getUrl())&&!url.equals(failedMainUrl))recordTool(url);pageReady=true;syncWebTheme();refreshBanner();finishStartupLoad();v.evaluateJavascript("(function(){if(window.__tgNativeInteraction)return;window.__tgNativeInteraction=true;document.documentElement.classList.add('tg-native-host');const style=document.createElement('style');style.textContent='html.tg-native-host{overscroll-behavior:none;-webkit-touch-callout:none}.tg-native-host body,.tg-native-host body *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}.tg-native-host input:not([type=button]):not([type=submit]):not([type=file]):not([type=range]):not([type=checkbox]):not([type=radio]),.tg-native-host textarea,.tg-native-host [contenteditable=true]{-webkit-user-select:text;user-select:text}.tg-native-host img:not([draggable=true]){-webkit-user-drag:none}';(document.head||document.documentElement).appendChild(style);document.addEventListener('contextmenu',function(e){e.preventDefault();},true);document.addEventListener('dragstart',function(e){const t=e.target;if(t&&t.closest&&t.closest('img,a')&&!t.closest('[draggable=true]'))e.preventDefault();},true);})();",null);connectPort();String path=Uri.parse(url).getPath();if("/".equals(path)||"/index.html".equals(path)){v.evaluateJavascript("Boolean(document.querySelector('#status') && document.querySelector('#listing'))",value->{if("true".equals(value))prefs.edit().putBoolean("catalog_seen_v11",true).apply();});}}refreshBanner();}
             @Override public void onReceivedSslError(WebView v,SslErrorHandler h,android.net.http.SslError e){h.cancel();}
-            @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame()&&!starter(r.getUrl().toString())&&!dead){v.stopLoading();showStarter();}}
-            @Override public void onReceivedHttpError(WebView v,WebResourceRequest r,WebResourceResponse e){if(r.isForMainFrame()&&!starter(r.getUrl().toString())&&!dead){v.stopLoading();showStarter();}}
+            @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame()&&!starter(r.getUrl().toString())&&!dead){failedMainUrl=r.getUrl().toString();v.stopLoading();showStarter();}}
+            @Override public void onReceivedHttpError(WebView v,WebResourceRequest r,WebResourceResponse e){if(r.isForMainFrame()&&!starter(r.getUrl().toString())&&!dead){failedMainUrl=r.getUrl().toString();v.stopLoading();showStarter();}}
             @Override public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail detail){closePort();clearBody();new AlertDialog.Builder(a).setTitle("Tool engine stopped").setMessage("The document may be too large or damaged. Restart ToolGi and try a smaller file.").setPositiveButton("Restart",(d,w)->a.recreate()).setNegativeButton("Close",(d,w)->a.finish()).setOnCancelListener(d->a.finish()).show();return true;}
         });
         web.setWebChromeClient(new WebChromeClient(){@Override public boolean onJsAlert(WebView v,String url,String message,JsResult result){if(!trusted(url)){result.cancel();return true;}showDialog(dialog().setTitle("ToolGi").setMessage(message.length()>500?message.substring(0,500):message).setPositiveButton("OK",(d,w)->result.confirm()).setOnCancelListener(d->result.cancel()));return true;}
@@ -316,7 +335,7 @@ public final class ToolGiShell implements Application.ActivityLifecycleCallbacks
     }
     private JSONArray history(){try{return new JSONArray(prefs.getString("files","[]"));}catch(Exception e){return new JSONArray();}}
     private String displayName(Uri u,String fallback){try(Cursor c=a.getContentResolver().query(u,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){if(c!=null&&c.moveToFirst())return c.getString(0);}catch(Exception ignored){}return fallback;}
-    private void saved(Uri u,String name,String mime){busy=false;prefs.edit().putInt("exports_since_interstitial",Math.min(100,prefs.getInt("exports_since_interstitial",0)+1)).apply();preloadInterstitial();String actual=displayName(u,name);long bytes=fileSize(u);try{JSONArray old=history(),fresh=new JSONArray();JSONObject row=new JSONObject();row.put("uri",u.toString());row.put("name",actual);row.put("mime",mime);row.put("size",bytes);row.put("time",System.currentTimeMillis());fresh.put(row);for(int i=0;i<Math.min(old.length(),499);i++)fresh.put(old.getJSONObject(i));prefs.edit().putString("files",fresh.toString()).apply();}catch(Exception ignored){}if(dead)return;notifySaved(u,actual,mime);showDialog(dialog().setTitle("✓  File saved").setMessage(actual+"\n"+humanSize(bytes)+(Build.VERSION.SDK_INT>=29?"\nDownloads/ToolGi":"")).setPositiveButton("Open",(x,y)->open(u,mime)).setNeutralButton("Share",(x,y)->share(u,mime)).setNegativeButton("Done",(x,y)->requestSaveNotifications(u,actual,mime)).setOnCancelListener(x->requestSaveNotifications(u,actual,mime)));}
+    private void saved(Uri u,String name,String mime){busy=false;String actual=displayName(u,name);long bytes=fileSize(u);try{JSONArray old=history(),fresh=new JSONArray();JSONObject row=new JSONObject();row.put("uri",u.toString());row.put("name",actual);row.put("mime",mime);row.put("size",bytes);row.put("time",System.currentTimeMillis());fresh.put(row);for(int i=0;i<Math.min(old.length(),499);i++)fresh.put(old.getJSONObject(i));prefs.edit().putString("files",fresh.toString()).apply();}catch(Exception ignored){}if(dead)return;notifySaved(u,actual,mime);showDialog(dialog().setTitle("✓  File saved").setMessage(actual+"\n"+humanSize(bytes)+(Build.VERSION.SDK_INT>=29?"\nDownloads/ToolGi":"")).setPositiveButton("Open",(x,y)->open(u,mime)).setNeutralButton("Share",(x,y)->share(u,mime)).setNegativeButton("Done",(x,y)->requestSaveNotifications(u,actual,mime)).setOnCancelListener(x->requestSaveNotifications(u,actual,mime)));}
     private void fileCards(LinearLayout l,boolean activity){JSONArray h=history();if(h.length()==0){LinearLayout empty=card(l,0xff2b203e,0xff201a30,0xff594771);empty.addView(heading(activity?"No activity yet":"No saved files yet",19));empty.addView(detail("Your completed exports will appear here."));empty.addView(button("Explore tools",v->openTools()));return;}for(int i=0;i<h.length();i++){JSONObject r=h.optJSONObject(i);if(r==null)continue;Uri u=Uri.parse(r.optString("uri"));String n=r.optString("name"),m=r.optString("mime");if(!"content".equals(u.getScheme()))continue;String typ=nativeType(n);int tone=m.startsWith("image/")?0xff4540aa:m.equals("application/pdf")?0xff8a2358:0xff79501e;int edge=m.startsWith("image/")?0xff7c82fa:m.equals("application/pdf")?0xffef63ad:0xffffb452;LinearLayout c=card(l,tone,0xff21143e,edge);LinearLayout line=new LinearLayout(a);line.setGravity(Gravity.CENTER_VERTICAL);TextView icon=heading(typ,13);icon.setGravity(Gravity.CENTER);icon.setBackground(surface(edge,tone,0xffd8b7ff,10));line.addView(icon,new LinearLayout.LayoutParams(dp(52),dp(52)));LinearLayout words=new LinearLayout(a);words.setOrientation(1);words.setPadding(dp(10),0,0,0);words.addView(heading(activity?"File saved successfully":n,15));if(activity)words.addView(detail(n));long bytes=r.optLong("size",-1);if(bytes<0)bytes=fileSize(u);words.addView(detail(humanSize(bytes)+" · "+fileDate(r.optLong("time",0))));line.addView(words,new LinearLayout.LayoutParams(0,-2,1));c.addView(line);LinearLayout actions=new LinearLayout(a);addAction(actions,"Open",v->open(u,m));addAction(actions,"Share",v->share(u,m));if(!activity){addAction(actions,"Rename",v->renameFile(u,n));addAction(actions,"Remove",v->showDialog(dialog().setTitle("Manage saved file").setMessage("Remove only from history, or delete the actual file from storage?").setPositiveButton("Delete file",(d,w)->deleteFile(u)).setNeutralButton("History only",(d,w)->{removeHistory(u);showFiles();}).setNegativeButton("Cancel",null)));}c.addView(actions);}}
     private void showFiles(){LinearLayout l=nativePage("My Files","Your downloaded files, organized and ready to use.","files");LinearLayout storage=card(l,0xff372162,0xff1b1138,0xff9761e4);storage.addView(detail("Storage location"));storage.addView(heading(Build.VERSION.SDK_INT>=29?"Downloads/ToolGi":"Chosen document location",18));storage.addView(detail(history().length()+" saved file records"));l.addView(heading("Saved downloads",20));fileCards(l,false);nativeNav();}
     private void showActivity(){LinearLayout l=nativePage("Notifications & activity","Actual file exports and device notification settings.","activity");LinearLayout c=card(l,0xff3c1b69,0xff20133b,0xffab62ec);c.addView(heading(notificationsEnabled()?"File notifications enabled":"File notifications disabled",17));c.addView(detail("Android controls permission and notification channels."));c.addView(button("Enable / manage notifications",v->notificationSettings()));c.addView(button("Download pop-up settings",v->downloadAlertSettings()));l.addView(heading("Recent activity",20));fileCards(l,true);nativeNav();}
@@ -351,12 +370,12 @@ public final class ToolGiShell implements Application.ActivityLifecycleCallbacks
         settingsRow(storage,"Offline packs","",v->showWeb(ToolGiConfig.TOOL_HOME+"offline.html"));
         LinearLayout info=settingsGroup(page,"Help & privacy");
         for(String[] item:new String[][]{{"Help & support","support"},{"Privacy policy","privacy"},{"Terms of use","terms"},{"About ToolGi","about"}})
-            settingsRow(info,item[0],"",v->{settingsReturnUrl=web.getUrl();fromSettingsInfo=true;showWeb(ToolGiConfig.TOOL_HOME+item[1]+".html");});
+            settingsRow(info,item[0],"",v->{showWeb(ToolGiConfig.TOOL_HOME+item[1]+".html");});
         if(com.google.android.ump.UserMessagingPlatform.getConsentInformation(a).getPrivacyOptionsRequirementStatus()
             ==com.google.android.ump.ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED)
             settingsRow(info,"Ad privacy choices","",v->privacyOptions());
         settingsRow(info,"Share ToolGi","",v->shareApp());
-        settingsRow(info,"Optional ad-free time","30 min",v->rewardOffer());
+        settingsRow(info,adFree()?"Ad-free until":"Watch an ad for ad-free time",adFree()?rewardEndTime():"30 min",v->rewardOffer());
         nativeNav();
     }
     private void renameFile(Uri u,String old){int dot=old.lastIndexOf('.');if(dot<0){toast("Unsupported file name");return;}String ext=old.substring(dot);EditText edit=new EditText(a);edit.setSingleLine(true);edit.setTextColor(INK);edit.setText(old.substring(0,dot));edit.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(100)});showDialog(dialog().setTitle("Rename file").setView(edit).setPositiveButton("Rename",(d,w)->{String n=edit.getText().toString().trim();if(n.isEmpty()){toast("Enter a file name");return;}try{ContentValues v=new ContentValues();v.put(MediaStore.MediaColumns.DISPLAY_NAME,safeName(n+ext));if(a.getContentResolver().update(u,v,null,null)<1)throw new IOException("rename");JSONArray h=history();for(int i=0;i<h.length();i++){JSONObject r=h.optJSONObject(i);if(r!=null&&u.toString().equals(r.optString("uri")))r.put("name",displayName(u,safeName(n+ext)));}prefs.edit().putString("files",h.toString()).apply();showFiles();}catch(Exception e){toast("This storage provider does not allow rename");}}).setNegativeButton("Cancel",null));}
@@ -404,9 +423,65 @@ public final class ToolGiShell implements Application.ActivityLifecycleCallbacks
     private void notifySaved(Uri u,String n,String m){Intent view=new Intent(Intent.ACTION_VIEW).setDataAndType(u,safeMime(m)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);PendingIntent pi;try{pi=PendingIntent.getActivity(a,(int)System.nanoTime(),view,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);}catch(Exception e){pi=openAppIntent();}postNotice(DOWNLOAD_CHANNEL,(int)System.nanoTime(),"Download complete",n+" · "+humanSize(fileSize(u))+" — Tap to open",pi);}
     private void toast(String s){if(!dead)Toast.makeText(a,s,Toast.LENGTH_SHORT).show();}
     private void suppress(){skipResume=true;pendingForeground=false;suppressUntil=SystemClock.elapsedRealtime()+5000L;}
-    private boolean onBack(){if(fromSettingsInfo){fromSettingsInfo=false;showSettings();return true;}if(dnsBlocked){a.moveTaskToBack(true);return true;}if(startupCover!=null){endCold("Startup dismissed");return true;}if(!nativeScreen.isEmpty()){resumeTools();return true;}if(web.getParent()==body){if(starter(web.getUrl()))return false;if(web.canGoBack()){web.goBack();return true;}String u=web.getUrl();if(trusted(u)&&!catalogVisible()){openCatalog();return true;}}return false;}
+    @android.annotation.TargetApi(33)
+    private static final class BackGesture {
+        static void register(Activity a,ToolGiShell shell){
+            a.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,()->shell.onBack());
+        }
+    }
+    private void confirmExit(){
+        showDialog(dialog().setTitle("Leave ToolGi?").setMessage("Your saved files will stay on this device.")
+            .setNegativeButton("Stay",null).setPositiveButton("Leave",(d,w)->a.moveTaskToBack(true)));
+    }
+    private boolean onBack(){
+        if(dnsBlocked){confirmExit();return true;}
+        if(startupCover!=null){endCold("Startup dismissed");return true;}
+        if(nativeScreen.isEmpty()&&!home&&web.getParent()==body){
+            WebBackForwardList history=web.copyBackForwardList();
+            int current=history.getCurrentIndex();
+            for(int i=current-1;i>=Math.max(0,webFloor);i--){
+                String previous=history.getItemAtIndex(i).getUrl();
+                if(trusted(previous)&&!previous.equals(web.getUrl())&&!previous.equals(failedMainUrl)){
+                    web.goBackOrForward(i-current);return true;
+                }
+            }
+        }
+        if(!backStack.isEmpty()){
+            ReturnPoint previous=backStack.pop();returning=true;webFloor=previous.floor;
+            try{
+                switch(previous.screen){
+                case "settings":showSettings();break;
+                case "files":showFiles();break;
+                case "activity":showActivity();break;
+                case "web":
+                    if(!trusted(previous.url)){showHome();break;}
+                    WebBackForwardList history=web.copyBackForwardList();
+                    if(previous.index>=0&&previous.index<history.getSize()&&previous.url.equals(history.getItemAtIndex(previous.index).getUrl())){
+                        showWeb(null);int offset=previous.index-history.getCurrentIndex();
+                        if(offset!=0)web.goBackOrForward(offset);
+                    }else showWeb(previous.url);
+                    break;
+                default:showHome();
+                }
+            }finally{returning=false;}
+        }else if(!home&&!catalogVisible()){showHome();}
+        else confirmExit();
+        return true;
+    }
     // Only the SDK determines fill; never retry in a tight loop or force a late full-screen ad.
     private boolean adAllowed(){return !dead&&ready&&consentAllowed&&!adFree()&&!dnsBlocked&&adsConnected();}
+    private String rewardEndTime(){return android.text.format.DateFormat.getTimeFormat(a).format(new java.util.Date(prefs.getLong("ad_free_until",0)));}
+    private final Runnable rewardExpiry=this::restoreAds;
+    private void restoreAds(){
+        ui.removeCallbacks(rewardExpiry);if(dead)return;
+        long remaining=prefs.getLong("ad_free_until",0)-System.currentTimeMillis();
+        if(remaining>0){ui.postDelayed(rewardExpiry,remaining);return;}
+        if(prefs.contains("ad_free_until")){
+            prefs.edit().remove("ad_free_until").apply();
+            if(active){initAds();refreshBanner();preload();preloadInterstitial();if(nativeScreen.equals("settings"))showSettings();}
+        }
+    }
     private boolean adFree(){return System.currentTimeMillis()<prefs.getLong("ad_free_until",0);}
     private AdRequest request(){return new AdRequest.Builder().build();}
     private long retryDelay(int failures){return Math.min(300000L,30000L*(1L<<Math.min(4,Math.max(0,failures-1))));}
@@ -557,14 +632,26 @@ public final class ToolGiShell implements Application.ActivityLifecycleCallbacks
         if(fullscreenEligible()&&a.hasWindowFocus()&&openAd!=null){demoUntil=0;openDecision="Explicit demo-only App Open test";showOpen(true);return;}
         ui.postDelayed(demoAttempt,350);
     }
-    private void preloadInterstitial(){if(!active||!adAllowed()||showingAd||interLoading||prefs.getInt("exports_since_interstitial",0)<3)return;long now=SystemClock.elapsedRealtime();if(interAd!=null&&now-interLoadedAt>=3600000L)interAd=null;if(interAd!=null||now<interRetryAt)return;interLoading=true;interStatus="Requesting";try{com.google.android.gms.ads.interstitial.InterstitialAd.load(a,ToolGiConfig.INTERSTITIAL,request(),new com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback(){@Override public void onAdLoaded(com.google.android.gms.ads.interstitial.InterstitialAd ad){interLoading=false;interStatus="Loaded";if(adAllowed()){interAd=ad;interLoadedAt=SystemClock.elapsedRealtime();}}@Override public void onAdFailedToLoad(LoadAdError error){interLoading=false;interStatus=adError(error);interRetryAt=SystemClock.elapsedRealtime()+60000;}});}catch(Exception e){interLoading=false;interRetryAt=now+60000;}}
-    private void maybeInterstitial(String url){if(!trusted(url)||!fullscreenEligible()||!cooldown(180000L)||prefs.getInt("launches_v14",0)<2||prefs.getInt("exports_since_interstitial",0)<3)return;String dest=Uri.parse(url).getPath();if(!("/".equals(dest)||"/index.html".equals(dest)||dest==null||dest.isEmpty())||!lastToolPath.startsWith("/tools/"))return;if(interAd==null||SystemClock.elapsedRealtime()-interLoadedAt>=3600000L){interAd=null;preloadInterstitial();return;}com.google.android.gms.ads.interstitial.InterstitialAd ad=interAd;interAd=null;showingAd=true;refreshBanner();ad.setFullScreenContentCallback(new FullScreenContentCallback(){@Override public void onAdShowedFullScreenContent(){prefs.edit().putLong("last_fullscreen",System.currentTimeMillis()).putInt("exports_since_interstitial",0).apply();}@Override public void onAdDismissedFullScreenContent(){finishFullscreen();}@Override public void onAdFailedToShowFullScreenContent(AdError e){finishFullscreen();}});try{ad.show(a);}catch(Exception e){finishFullscreen();}}
-    private void rewardOffer(){if(adFree()){toast("Ad-free time is already active");return;}if(!adAllowed()||!active||showingAd||consentPending||permissionInFlight||busy){toast("Rewarded ad unavailable. All tools still work.");return;}if(rewardAd==null||SystemClock.elapsedRealtime()-rewardLoadedAt>=3600000L){rewardAd=null;if(rewardLoading){toast("Loading reward. Try again in a moment.");return;}if(SystemClock.elapsedRealtime()<rewardRetryAt){toast("No reward ad right now. Try again later.");return;}rewardLoading=true;rewardStatus="Requesting";toast("Loading optional reward. Tap again when ready.");try{com.google.android.gms.ads.rewarded.RewardedAd.load(a,ToolGiConfig.REWARD,request(),new com.google.android.gms.ads.rewarded.RewardedAdLoadCallback(){@Override public void onAdLoaded(com.google.android.gms.ads.rewarded.RewardedAd ad){rewardLoading=false;rewardStatus="Loaded";if(adAllowed()){rewardAd=ad;rewardLoadedAt=SystemClock.elapsedRealtime();toast("Reward ready. Tap the ad-free option to watch.");}}@Override public void onAdFailedToLoad(LoadAdError e){rewardLoading=false;rewardStatus=adError(e);rewardRetryAt=SystemClock.elapsedRealtime()+60000;toast("No reward ad available right now.");}});}catch(Exception e){rewardLoading=false;rewardRetryAt=SystemClock.elapsedRealtime()+60000;}return;}showDialog(dialog().setTitle("Optional reward").setMessage("Watch one ad to unlock 30 minutes without banner or full-screen ads. All tools remain free if you skip.").setPositiveButton("Watch ad",(d,w)->showReward()).setNegativeButton("Skip",null));}
-    private void showReward(){if(!adAllowed()||!active||showingAd||busy||permissionInFlight||rewardAd==null||SystemClock.elapsedRealtime()-rewardLoadedAt>=3600000L)return;com.google.android.gms.ads.rewarded.RewardedAd ad=rewardAd;rewardAd=null;showingAd=true;refreshBanner();ad.setFullScreenContentCallback(fullscreenCallback());try{ad.show(a,reward->{prefs.edit().putLong("ad_free_until",System.currentTimeMillis()+1800000L).apply();openAd=null;interAd=null;refreshBanner();toast("30 minutes ad-free unlocked");ui.postDelayed(()->{refreshBanner();preload();},1800000L);});}catch(Exception e){finishFullscreen();}}
+    private void trackNavigation(String url){
+        String path=trusted(url)?String.valueOf(Uri.parse(url).getPath()):"";
+        if(!path.equals(lastToolPath)){maybeInterstitial(url);lastToolPath=path;}
+    }
+    private void recordTool(String url){
+        String path=Uri.parse(url).getPath();
+        if(path==null||!path.startsWith("/tools/")){countedTool="";return;}
+        if(adFree()||path.equals(countedTool))return;
+        countedTool=path;
+        prefs.edit().putInt("tool_visits",Math.min(4,1+prefs.getInt("tool_visits",0))).apply();
+        preloadInterstitial();
+    }
+    private void preloadInterstitial(){if(!active||!adAllowed()||showingAd||interLoading||prefs.getInt("tool_visits",0)<3)return;long now=SystemClock.elapsedRealtime();if(interAd!=null&&now-interLoadedAt>=3600000L)interAd=null;if(interAd!=null||now<interRetryAt)return;interLoading=true;interStatus="Requesting";try{com.google.android.gms.ads.interstitial.InterstitialAd.load(a,ToolGiConfig.INTERSTITIAL,request(),new com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback(){@Override public void onAdLoaded(com.google.android.gms.ads.interstitial.InterstitialAd ad){interLoading=false;interStatus="Loaded";if(adAllowed()){interAd=ad;interLoadedAt=SystemClock.elapsedRealtime();}}@Override public void onAdFailedToLoad(LoadAdError error){interLoading=false;interStatus=adError(error);interRetryAt=SystemClock.elapsedRealtime()+60000;}});}catch(Exception e){interLoading=false;interRetryAt=now+60000;}}
+    private void maybeInterstitial(String url){if(!trusted(url)||!fullscreenEligible()||!cooldown(180000L)||prefs.getInt("tool_visits",0)<4)return;String dest=Uri.parse(url).getPath();if(!("/".equals(dest)||"/index.html".equals(dest)||dest==null||dest.isEmpty())||!lastToolPath.startsWith("/tools/"))return;if(interAd==null||SystemClock.elapsedRealtime()-interLoadedAt>=3600000L){interAd=null;preloadInterstitial();return;}com.google.android.gms.ads.interstitial.InterstitialAd ad=interAd;interAd=null;showingAd=true;refreshBanner();ad.setFullScreenContentCallback(new FullScreenContentCallback(){@Override public void onAdShowedFullScreenContent(){prefs.edit().putLong("last_fullscreen",System.currentTimeMillis()).putInt("tool_visits",0).apply();}@Override public void onAdDismissedFullScreenContent(){finishFullscreen();}@Override public void onAdFailedToShowFullScreenContent(AdError e){finishFullscreen();}});try{ad.show(a);}catch(Exception e){finishFullscreen();}}
+    private void rewardOffer(){if(adFree()){toast("All ads are paused until "+rewardEndTime());return;}if(!adAllowed()||!active||showingAd||consentPending||permissionInFlight||busy){toast("Rewarded ad unavailable. All tools still work.");return;}if(rewardAd==null||SystemClock.elapsedRealtime()-rewardLoadedAt>=3600000L){rewardAd=null;if(rewardLoading){toast("Loading reward. Try again in a moment.");return;}if(SystemClock.elapsedRealtime()<rewardRetryAt){toast("No reward ad right now. Try again later.");return;}rewardLoading=true;rewardStatus="Requesting";toast("Loading the optional ad…");try{com.google.android.gms.ads.rewarded.RewardedAd.load(a,ToolGiConfig.REWARD,request(),new com.google.android.gms.ads.rewarded.RewardedAdLoadCallback(){@Override public void onAdLoaded(com.google.android.gms.ads.rewarded.RewardedAd ad){rewardLoading=false;rewardStatus="Loaded";if(adAllowed()){rewardAd=ad;rewardLoadedAt=SystemClock.elapsedRealtime();if(active&&!dead&&!showingAd&&nativeScreen.equals("settings")&&a.hasWindowFocus())rewardOffer();}}@Override public void onAdFailedToLoad(LoadAdError e){rewardLoading=false;rewardStatus=adError(e);rewardRetryAt=SystemClock.elapsedRealtime()+60000;toast("No reward ad available right now.");}});}catch(Exception e){rewardLoading=false;rewardRetryAt=SystemClock.elapsedRealtime()+60000;}return;}showDialog(dialog().setTitle("Optional reward").setMessage("Watch one ad to unlock 30 minutes without banner or full-screen ads. All tools remain free if you skip.").setPositiveButton("Watch ad",(d,w)->showReward()).setNegativeButton("Skip",null));}
+    private void showReward(){if(!adAllowed()||!active||showingAd||busy||permissionInFlight||rewardAd==null||SystemClock.elapsedRealtime()-rewardLoadedAt>=3600000L)return;com.google.android.gms.ads.rewarded.RewardedAd ad=rewardAd;rewardAd=null;showingAd=true;refreshBanner();ad.setFullScreenContentCallback(fullscreenCallback());try{ad.show(a,reward->{prefs.edit().putLong("ad_free_until",System.currentTimeMillis()+1800000L).putInt("tool_visits",0).apply();if(dead)return;openAd=null;interAd=null;discardBanner();restoreAds();if(nativeScreen.equals("settings"))showSettings();toast("All ads paused until "+rewardEndTime());});}catch(Exception e){finishFullscreen();}}
     private void privacyOptions(){suppress();if(consentPending){toast("Privacy choices are loading");return;}consentPending=true;consentAllowed=false;openAd=null;interAd=null;rewardAd=null;if(banner!=null){banner.destroy();banner=null;bannerLoaded=false;bannerLoading=false;adBox.removeAllViews();}refreshBanner();ToolGiConsent.options(a,ToolGiConfig.TEST_ADS,(allowed,status)->ui.post(()->{if(dead)return;consentPending=false;consentAllowed=allowed;consentChecked=allowed;consentStatus=status;if(allowed)startAdsSdk();else{consentRetryAt=SystemClock.elapsedRealtime()+60000;ui.postDelayed(()->initAds(),60000);}refreshBanner();preload();toast("Privacy options closed.");}));}
     @Override public void onActivityResumed(Activity x){
         if(x!=a||dead)return;
-        active=true;ui.removeCallbacks(trackAppearance);trackAppearance.run();ToolGiReminders.ensure(a);final long epoch=++resumeEpoch;refreshDnsNotice();ui.postDelayed(()->refreshDnsNotice(),800);
+        active=true;restoreAds();ui.removeCallbacks(trackAppearance);trackAppearance.run();ToolGiReminders.ensure(a);final long epoch=++resumeEpoch;refreshDnsNotice();ui.postDelayed(()->refreshDnsNotice(),800);
         boolean skip=skipResume;skipResume=false;long away=openLifecycle.resumed(SystemClock.elapsedRealtime(),skip,0L);
         pendingForeground=away>=0&&!dnsBlocked&&!showingAd&&startupCover==null;
         if(away>=0)startupAttempted=false;
@@ -582,7 +669,7 @@ public final class ToolGiShell implements Application.ActivityLifecycleCallbacks
         permissionChecks=0;ui.postDelayed(()->checkNotificationStartup(),850);
     }
     @Override public void onActivityPaused(Activity x){if(x!=a)return;active=false;pendingForeground=false;++resumeEpoch;if(skipResume&&SystemClock.elapsedRealtime()>=suppressUntil&&!permissionInFlight&&fileCallback==null&&!showingAd)skipResume=false;demoUntil=0;ui.removeCallbacks(demoAttempt);if(banner!=null)banner.pause();if(startupCover!=null&&!showingAd)endCold("Startup interrupted");}
-    @Override public void onActivityDestroyed(Activity x){if(x!=a)return;restoringConfiguration=x.isChangingConfigurations();dead=true;ui.removeCallbacks(retryBanner);if(connectivity!=null&&networkCallback!=null)try{connectivity.unregisterNetworkCallback(networkCallback);}catch(Exception ignored){}closePort();if(fileCallback!=null){fileCallback.onReceiveValue(null);fileCallback=null;}if(pendingFile!=null)pendingFile.delete();if(banner!=null)banner.destroy();if(web.getParent()==body)body.removeView(web);try{web.destroy();}catch(Exception ignored){}io.shutdown();a.getApplication().unregisterActivityLifecycleCallbacks(this);HOSTS.remove(a);}
+    @Override public void onActivityDestroyed(Activity x){if(x!=a)return;restoringConfiguration=x.isChangingConfigurations();dead=true;ui.removeCallbacks(rewardExpiry);ui.removeCallbacks(retryBanner);if(connectivity!=null&&networkCallback!=null)try{connectivity.unregisterNetworkCallback(networkCallback);}catch(Exception ignored){}closePort();if(fileCallback!=null){fileCallback.onReceiveValue(null);fileCallback=null;}if(pendingFile!=null)pendingFile.delete();if(banner!=null)banner.destroy();if(web.getParent()==body)body.removeView(web);try{web.destroy();}catch(Exception ignored){}io.shutdown();a.getApplication().unregisterActivityLifecycleCallbacks(this);HOSTS.remove(a);}
     @Override public void onActivityCreated(Activity x,Bundle b){} @Override public void onActivityStarted(Activity x){}
     @Override public void onActivityStopped(Activity x){if(x==a&&!dead)openLifecycle.stopped(SystemClock.elapsedRealtime(),skipResume,showingAd,x.isChangingConfigurations());}
     @Override public void onActivitySaveInstanceState(Activity x,Bundle b){}
