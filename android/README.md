@@ -4,4 +4,4 @@ V23 enables the Sketchware Firebase library and Cloud Message component using th
 
 Release information pages are maintained in app/privacy.html, app/terms.html, app/support.html and app/about.html. Appearance uses local time from 06:00 to 18:00 for Day, with manual Day and Night overrides in Settings.
 
-V25 registers system Back on Android 13+ and uses the Sketchware callback on earlier devices. Apply manifest-attributes.json when reconstructing the project. An interstitial opportunity follows four tool visits at a return to the catalog, with a three-minute fullscreen cap. Rewarded access lasts 30 minutes on this installation.
+V25 registers system Back on Android 13+ and uses the Sketchware callback on earlier devices. Apply manifest-attributes.json when reconstructing the project. V26 preloads interstitials and selects a three- or four-tap interval. The following catalog tool tap can display a ready ad. An unavailable ad leaves the selected tool accessible. Rewarded access lasts 30 minutes on this installation.
