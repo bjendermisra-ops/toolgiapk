@@ -21,7 +21,7 @@ body.tg-tool.tg-legacy.tg-clean{padding:0!important;display:block!important;alig
 
 /* Keep form fields quiet and give file actions the dashboard's raised treatment. */
 body.tg-tool{--tg-bg:#27262a;--tg-panel:#39383c;--tg-ink:#fffbee;--tg-muted:#d3d0cb;--tg-border:#888;--tg-accent:#ffe500}
-body.tg-tool.tg-light,body.tg-tool:has(#packs){--tg-bg:#fffcf0;--tg-panel:#fff;--tg-ink:#101010;--tg-muted:#565656;--tg-border:#141414;--tg-accent:#171717;color-scheme:light}
+body.tg-tool.tg-light{--tg-bg:#fffcf0;--tg-panel:#fff;--tg-ink:#101010;--tg-muted:#565656;--tg-border:#141414;--tg-accent:#171717;color-scheme:light}
 .tg-tool .tg-topbar,.tg-tool .appbar{border-bottom:2px solid #101010!important}
 .tg-tool .cmp-panel,.tg-tool .simple-panel,.tg-tool .cmp-hero,.tg-tool .file-box{border:2px solid #101010!important;border-radius:13px!important;box-shadow:3px 4px #101010!important}
 .tg-tool .primary,.tg-tool .pick-file,.tg-tool #save,.tg-tool .choice-row button.active{background:#ffe500!important;color:#111!important;border:2px solid #111!important;border-radius:10px!important;box-shadow:2px 3px #111!important;min-height:46px}
@@ -45,3 +45,6 @@ body.tg-tool.tg-legacy button:is(.copy-btn,[id^=copy i],[id^=reset i]){
 }
 body.tg-tool.tg-legacy .copy-btn.copied{background:#00dda4!important;color:#101010!important}
 body.tg-tool.tg-legacy .tg-topbar{position:sticky!important;inset-block-start:0!important}
+html[data-appearance=dark] body.tg-tool{--tg-bg:#17161a;--tg-panel:#28262e;--tg-border:#514858;color-scheme:dark}
+html[data-appearance=dark] .tg-tool .cmp-hero{background:#302918!important}
+html[data-appearance=dark] .tg-tool .cmp-hero :is(h1,h1 span,p){color:#fff1ad!important}

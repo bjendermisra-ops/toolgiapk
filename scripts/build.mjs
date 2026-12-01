@@ -164,10 +164,19 @@ execFileSync(process.execPath,['node_modules/tailwindcss/lib/cli.js','-i',out+'/
 await fs.rm(out+'/assets/tailwind-input.css');
 
 for(const name of ['index.html','offline.html','privacy.html']){const p=out+'/'+name;const s=await fs.readFile(p,'utf8');await fs.writeFile(p,s.replace(/<\/head\s*>/i,'<link rel="stylesheet" href="/native-interaction.css"><script defer src="/native-interaction.js"></script></head>'));}
+// Resolve appearance before first paint on catalog, tools and information pages.
+for(const dir of [out,out+'/tools']){
+ for(const file of await fs.readdir(dir)){
+  if(!file.endsWith('.html'))continue;
+  const path=dir+'/'+file;
+  const html=await fs.readFile(path,'utf8');
+  await fs.writeFile(path,html.replace(/<head(\s[^>]*)?>/i,'$&<script src="/appearance.js"></script>'));
+ }
+}
 const groups={};const quick=['image-compressor','image-resizer','simple-interest-calculator','jpg-to-pdf','merge-pdf','split-pdf','rotate-pdf','remove-pages-from-pdf'];
 const listFiles=async dir=>{const results=[];for(const ent of await fs.readdir(out+dir,{withFileTypes:true})){const p=dir+'/'+ent.name;if(ent.isDirectory())results.push(...await listFiles(p));else results.push(p);}return results;};
 async function pack(id,name,description,files){files=[...new Set(files)];let bytes=0;for(const p of files)bytes+=(await fs.stat(out+p)).size;groups[id]={name,description,files,bytes};}
-const common=['/export-actions.css','/export-actions.js','/native-interaction.css','/native-interaction.js','/app.css','/workspace.css','/workspace.js','/legacy.css','/guard.js','/assets/tailwind.css','/assets/fontawesome/css/all.min.css','/assets/fontawesome/webfonts/fa-solid-900.woff2','/assets/fontawesome/webfonts/fa-regular-400.woff2'];
+const common=['/appearance.js','/export-actions.css','/export-actions.js','/native-interaction.css','/native-interaction.js','/app.css','/workspace.css','/workspace.js','/legacy.css','/guard.js','/assets/tailwind.css','/assets/fontawesome/css/all.min.css','/assets/fontawesome/webfonts/fa-solid-900.woff2','/assets/fontawesome/webfonts/fa-regular-400.woff2'];
 const localImage=active.filter(t=>t.category==='image'&&t.implementation!=='local-document-engine');
 const localPdf=active.filter(t=>t.category==='pdf'&&t.implementation!=='local-document-engine');
 const other=active.filter(t=>!['image','pdf'].includes(t.category));

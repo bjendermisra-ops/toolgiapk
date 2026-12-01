@@ -2,7 +2,6 @@
 (function(){
 // A result's explicit Copy action stays available without the browser long-press menu.
 document.addEventListener('contextmenu', event => event.preventDefault(), true);
-try{const t=JSON.parse(localStorage.getItem('tg-theme')||'"light"');if(t==='light')document.body.classList.add('tg-light');}catch{}
 const path=location.pathname;
 if(!/^\/tools\/[a-z0-9-]+\.html$/.test(path))return;
 const back=document.querySelector('[data-tg-back]');

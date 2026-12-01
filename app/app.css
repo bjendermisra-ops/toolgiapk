@@ -49,3 +49,11 @@ body.tool-index.light{--bg:#fffcf0;--panel:white;--text:#101010;--muted:#565656;
 .tool-index.dashboard .shell .tool .symbol{display:grid;width:24px;height:24px;font-size:12px;border:0;box-shadow:none}
 .tool-index.dashboard .shell .tool a strong{font-size:14px}
 .tool-index.dashboard .shell .favorite{width:36px;min-width:36px}
+html[data-appearance=dark] .tool-index{--bg:#17161a;--panel:#28262e;--edge:#514858}
+html[data-appearance=dark] .tool-index .quick-intro{background:#302918}
+html[data-appearance=dark] .tool-index .quick-intro h1,html[data-appearance=dark] .tool-index .quick-intro h1 span{color:#fff1ad}
+html[data-appearance=dark] .tool-index .summary-top button{background:#34303a;color:#f7f2fa}
+html[data-appearance=dark] .tool-index .summary-links button{background:#153d35;color:#b6ffe0}
+html[data-appearance=dark] .tool-index .summary-links button+button{background:#47253e;color:#ffd6ee}
+html[data-appearance=dark] .tool-index .category-card{--wash:#28262e;background:var(--wash);color:#faf5f0}
+html[data-appearance=dark] .tool-index .category-card :is(strong,small){color:#faf5f0}
