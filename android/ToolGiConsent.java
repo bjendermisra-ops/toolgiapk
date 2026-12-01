@@ -15,6 +15,10 @@ public final class ToolGiConsent {
         if (error != null) status += " (UMP " + error.getErrorCode() + "): " + error.getMessage();
         result.done(allowed, status);
     }
+    static boolean canRequest(Activity a) {
+        try { return UserMessagingPlatform.getConsentInformation(a).canRequestAds(); }
+        catch(RuntimeException | LinkageError e) { return false; }
+    }
     public static void update(Activity activity, boolean test, Result result) {
         if (test) { result.done(true, "Demo ads only"); return; }
         try {
